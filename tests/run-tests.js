@@ -99,7 +99,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 11'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 12'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -224,6 +224,24 @@ async function run() {
       check(await p.isVisible('#home'), 'fingerprint did not unlock');
       await p.click('#signOut'); await p.waitForTimeout(200);
       check(!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'sign out did not remove fingerprint unlock');
+    });
+    await test('Account button: choose who I am, lock now, log out', prof, async p => {
+      const cdp = await p.context().newCDPSession(p); await cdp.send('WebAuthn.enable');
+      await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true } });
+      await p.goto(p.url().replace('127.0.0.1', 'localhost')); await p.waitForTimeout(500);
+      check(await p.isVisible('#acctBtn'), 'account button not visible on home');
+      await p.click('#acctBtn'); check(await p.isVisible('#acctSheet'), 'account sheet did not open');
+      await p.click('#acctWho button:has-text("Donn")'); check((await p.textContent('#acctT')) === 'Signed in as Donn', 'name not set');
+      check(!(await p.isVisible('#acctLock')), 'lock shown before fingerprint is on');
+      await p.click('#acctBio'); await p.waitForTimeout(800);
+      check(!!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'fingerprint not turned on from account sheet');
+      check(await p.isVisible('#acctLock'), 'Lock now missing'); await p.click('#acctLock'); await p.waitForTimeout(200);
+      check(await p.isVisible('#unlock') && !(await p.isVisible('#home')), 'Lock now did not lock');
+      await p.click('#bioGo'); await p.waitForTimeout(800); check(await p.isVisible('#home'), 'did not unlock');
+      await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(300);
+      check(await p.isVisible('#signIn'), 'log out did not return to sign-in');
+      check((await p.textContent('#codeErr')).includes('Logged out'), 'no logged-out message');
+      check(!(await p.evaluate(() => localStorage.getItem('gb_code') || localStorage.getItem('gb_data') || localStorage.getItem('gb_bio'))), 'log out left data on the phone');
     });
     await test('Install page signs in and links to the app', prof, async p => {
       await p.goto(p.url().split('?')[0] + 'install.html?k=' + CODE); await p.waitForTimeout(300);

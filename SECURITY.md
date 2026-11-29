@@ -1,12 +1,12 @@
 # Gordon Bills — Security & Testing
 
-Last review: **November 19, 2026** · App version 11 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**.
+Last review: **November 19, 2026** · App version 12 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**, and to the **OWASP Mobile Application Security Verification Standard (MASVS v2)** with **MASTG** tests.
 
 ## Results at a glance
 
 | Check | Result |
 |---|---|
-| Automated end-to-end tests (iPhone, Android, desktop) | **56 / 56 pass** |
+| Automated end-to-end tests (iPhone, Android, desktop) | **59 / 59 pass** |
 | Accessibility (axe-core, WCAG 2.1 AA) | **0 violations** on home, payment and install screens |
 | Lighthouse – app (mobile) | Performance **99** · Accessibility **100** · Best practices **96** |
 | Lighthouse – install page (mobile) | Performance **100** · Accessibility **100** · Best practices **96** |
@@ -53,6 +53,33 @@ Run the tests yourself: `node tests/run-tests.js` (needs Node and Playwright).
 - Redesigned sign-in screen (family code, paste from email, private-use notice).
 - Optional **fingerprint / face unlock** per phone, using a passkey held by the phone's own screen lock (WebAuthn, platform authenticator, user verification required). After the first sign-in with the family code the app offers to turn it on; it then opens with a touch or glance and locks again after 5 minutes in the background (AC-11, IA-2).
 - This is a lock on the phone's copy of the app; the family code is still what the server checks for every read and save. Sign out removes it. Tested with a virtual authenticator.
+
+## OWASP MASVS v2 checklist (app version 12)
+
+Gordon Bills is an installable web app (PWA), so the OWASP mobile checklist is applied the way OWASP's MASTG applies it to web-based mobile apps; items that only exist for native Android/iOS apps are marked N/A. ✅ meets · 🟡 partly meets (reason given) · ⏳ planned.
+
+| MASVS control | What Gordon Bills does | Status |
+|---|---|---|
+| **STORAGE-1** Sensitive data stored securely | Only the family code, the bill list cache and the person's name are kept on the phone (browser storage for this site only). No card numbers, bank logins or passwords are ever stored. The family code also sits in the app address so iPhone home-screen icons work | 🟡 code is stored unencrypted on the phone; protected by the fingerprint lock, log out and `no-referrer` |
+| **STORAGE-2** No sensitive data leaks | `Referrer-Policy: no-referrer`; no analytics, ads or trackers; service-worker cache holds the app shell only, never bill data; **Log out** wipes code, cached bills, name and fingerprint key (tested) | ✅ |
+| **CRYPTO-1/2** Strong, standard crypto & key management | No home-made crypto. Fingerprint/face unlock uses a passkey (WebAuthn, ES256/RS256) held in the phone's secure hardware; random values from `crypto.getRandomValues`; all traffic TLS (HTTPS only) | ✅ |
+| **AUTH-1** Secure authentication | Every read and save is checked on the server with the family code; 20 wrong codes in 15 min → 15-min lockout + email alert; code can be rotated | 🟡 one shared code for the household, not a separate login per person ⏳ (per-person accounts with reset by email are designed; need the Apps Script update) |
+| **AUTH-2** Secure local (biometric) authentication | Fingerprint/face unlock with user verification **required**, device-bound (platform authenticator only), offered after a real code sign-in, removed on log out; app re-locks after 5 min in the background and on **Lock now** | 🟡 the unlock is checked on the phone (event-based), not by the server; server-verified passkeys come with per-person accounts ⏳ |
+| **AUTH-3** Extra checks for sensitive operations | Every payment, change and question emails both of us instantly, with the receipt link when attached | ✅ |
+| **NETWORK-1/2** Secure network traffic | HTTPS only (GitHub Pages + Google), `upgrade-insecure-requests`, CSP `connect-src` limited to Google Apps Script | ✅ (certificate pinning: N/A for web apps, handled by the browser) |
+| **PLATFORM-1** Secure use of platform features (IPC) | No intents/deep links that act without the code; the `?k=` link only fills in the sign-in | ✅ |
+| **PLATFORM-2** Secure WebViews / web content | Strict CSP: scripts only by SHA-256 hash, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`; injected scripts blocked (tested) | ✅ |
+| **PLATFORM-3** Secure user interface | Sensitive screens hidden behind the lock; content is blurred when the app goes to the background with fingerprint lock on (app-switcher preview); clear **Log out** and **Lock now** in the account menu (tested) | ✅ |
+| **CODE-1/2** Up-to-date platform & enforced updates | Runs on the phone's up-to-date browser; "New update ready" banner and automatic update check; nothing ships unless all tests pass | ✅ |
+| **CODE-3** No known-vulnerable dependencies | No third-party JavaScript libraries at all (only Google Fonts CSS) | ✅ |
+| **CODE-4** Input validation | Every bill name, note, question and receipt link is escaped or checked before use; receipt links must be `drive.google.com`/`docs.google.com`; uploads limited to image/PDF ≤ 15 MB (tested, incl. XSS) | ✅ |
+| **RESILIENCE-1…4** Anti-tampering, anti-debugging | Code integrity enforced by CSP hashes and HTTPS; root/jailbreak and debugger detection are native-app controls | N/A (web app) |
+| **PRIVACY-1** Data minimisation | Only bill names, amounts, dates, who paid and notes; no location, contacts, camera roll access (a receipt is only what you choose to attach) | ✅ |
+| **PRIVACY-2** No tracking / identifiers | No analytics or advertising IDs | 🟡 Google Fonts is loaded from Google (sees the phone's IP); self-hosting the fonts would remove it |
+| **PRIVACY-3** Transparency | This document; private-use notice on the sign-in screen | ✅ |
+| **PRIVACY-4** User control over their data | Log out wipes the phone; receipts live in your own Drive; weekly backups you own | ✅ |
+
+**Open items from this checklist:** per-person accounts with passwords and email reset (AUTH-1), server-verified passkeys (AUTH-2), self-host fonts (PRIVACY-2), and encrypting the cached code on the phone once accounts exist (STORAGE-1).
 
 ## Review cadence
 

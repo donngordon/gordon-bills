@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AAKacJT1Z0wwWTqedJmHyZK8o0VFZZa13VfyA7A7eC4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TjnQE2UW9U6DeVb3xlxWAxn2+eKbMMguF49UxMycUuw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -266,6 +266,17 @@
   .fpbig.static{width:84px;height:84px;margin:0 auto 16px;cursor:default} .fpbig.static svg{width:42px;height:42px}
   .tap{margin-top:22px;font-size:14px;color:var(--muted);min-height:20px}
   .linkbtn{display:block;margin:18px auto 0;background:none;border:0;color:var(--goldDeep);font-weight:700;font-size:15px;cursor:pointer;padding:8px}
+  .iconbtn.acct{right:68px}
+  .acsc .achd{display:flex;align-items:center;gap:14px}
+  .acav{flex:none;width:56px;height:56px;border-radius:50%;background:linear-gradient(160deg,#1E3253,var(--ink));color:var(--gold);font-family:var(--serif);font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--gold)}
+  .acwho{display:flex;gap:10px}
+  .acwho button{flex:1;padding:13px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:15px;font-weight:700;cursor:pointer}
+  .acwho button.on{border-color:var(--ink);background:var(--ink);color:#fff}
+  .acrow{display:flex;align-items:center;gap:13px;width:100%;margin-top:10px;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:#fff;text-align:left;cursor:pointer}
+  .acrow .ai{flex:none;width:38px;height:38px;border-radius:12px;background:var(--champ);display:flex;align-items:center;justify-content:center;font-size:18px}
+  .acrow b{display:block;font-size:15px;color:var(--ink)} .acrow small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .acout{display:block;width:100%;margin-top:18px;padding:15px;border-radius:16px;border:1.5px solid #E7C9CD;background:#FBF1F2;color:#8C2F39;font-size:15px;font-weight:800;cursor:pointer}
+  body.veiled .wrap{filter:blur(18px)}
   .biosc{text-align:center} .biosc .sub{margin:8px auto 4px;max-width:340px;line-height:1.5}
   @media (min-width:700px){
     .gate{align-items:center;justify-content:center;padding:40px 20px;background:transparent}
@@ -357,6 +368,20 @@
   </div>
 </div>
 
+<!-- Account: who am I, lock, sign out -->
+<div class="sheet hide" id="acctSheet" role="dialog" aria-modal="true" aria-labelledby="acctT">
+  <div class="scard acsc">
+    <div class="achd"><div class="acav" id="acctAv">G</div><div><h3 id="acctT">Signed in</h3><div class="sub" id="acctSub">Gordon Bills on this phone</div></div></div>
+    <div class="lab" style="margin-top:20px">This phone belongs to</div>
+    <div class="acwho" id="acctWho"></div>
+    <button class="acrow hide" id="acctLock" type="button"><span class="ai">🔒</span><span><b>Lock now</b><small>Open again with your fingerprint or face</small></span></button>
+    <button class="acrow hide" id="acctBio" type="button"><span class="ai">☝️</span><span><b id="acctBioT">Fingerprint / face unlock</b><small id="acctBioS">Off</small></span></button>
+    <button class="acrow" id="acctUpd" type="button"><span class="ai">✨</span><span><b>Check for updates</b><small id="acctVer">Version 11</small></span></button>
+    <button class="acout" id="acctOut" type="button">Log out of this phone</button>
+    <button class="linkbtn" id="acctClose" type="button">Close</button>
+  </div>
+</div>
+
 <!-- Turn on fingerprint / face unlock -->
 <div class="sheet hide" id="bioSheet">
   <div class="scard biosc">
@@ -397,6 +422,7 @@
   <div class="top">
     <div class="kick">The Gordon Family</div>
     <div class="title">Household Bills</div>
+    <button class="iconbtn acct" id="acctBtn" aria-label="Account, lock and sign out"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 19.5c1.3-3.2 4-4.8 7.2-4.8s5.9 1.6 7.2 4.8"/></svg></button>
     <button class="iconbtn" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg></button>
   </div>
   <div class="hero">
@@ -424,7 +450,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 11<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Sign out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
+    <div class="ver">GORDON BILLS · VERSION 12<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -544,10 +570,10 @@
   }
 
   $('signOut').onclick = function(e){ e.preventDefault();
-    if (window.confirm && !window.confirm('Sign out of Gordon Bills on this phone? You will need the family code to open it again.')) return;
+    if (window.confirm && !window.confirm('Log out of Gordon Bills on this phone? You will need the family code to log in again.')) return;
     store(KEY, null); store(CACHE, null); store('gb_me', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
     try { history.replaceState(null, '', location.pathname); } catch (x) {}
-    $('codeIn').value = ''; gate('Signed out of this phone.'); };
+    $('codeIn').value = ''; gate('Logged out of this phone.'); };
 
   /* ---------- Gate ---------- */
   function gate(msg){ show('gate'); $('signIn').classList.remove('hide'); $('unlock').classList.add('hide'); $('codeErr').textContent = msg || ''; }
@@ -589,6 +615,27 @@
       .then(function(){ locked = false; startApp(); })
       .catch(function(){ $('bioMsg').textContent = 'That didn’t work — tap to try again, or use the family code.'; });
   };
+  /* ---------- Account sheet: who I am, lock now, fingerprint, log out ---------- */
+  function renderAcct(){
+    var me = load('gb_me') || '', on = !!load(BIO);
+    $('acctAv').textContent = me ? me.charAt(0) : 'G';
+    $('acctT').textContent = me ? 'Signed in as ' + me : 'Signed in';
+    $('acctSub').textContent = 'Gordon Bills on this phone' + (on ? ' · fingerprint lock on' : '');
+    var w = $('acctWho'); w.innerHTML = '';
+    ((D && D.people) || ['Donn','Ashley']).forEach(function(pn){ var b = document.createElement('button'); b.type = 'button'; b.textContent = pn; b.className = pn === me ? 'on' : '';
+      b.onclick = function(){ store('gb_me', pn); renderAcct(); }; w.appendChild(b); });
+    $('acctLock').classList.toggle('hide', !on);
+    $('acctBioS').textContent = on ? 'On — tap to turn off' : 'Off — tap to turn on';
+    bioAvail().then(function(ok){ $('acctBio').classList.toggle('hide', !ok); });
+    $('acctVer').textContent = 'Version ' + ((document.querySelector('.ver').textContent.match(/VERSION (\d+)/) || ['', ''])[1]);
+  }
+  $('acctBtn').onclick = function(){ renderAcct(); $('acctSheet').classList.remove('hide'); };
+  $('acctClose').onclick = function(){ $('acctSheet').classList.add('hide'); };
+  $('acctSheet').onclick = function(e){ if (e.target === this) this.classList.add('hide'); };
+  $('acctLock').onclick = function(){ $('acctSheet').classList.add('hide'); showLock(); };
+  $('acctBio').onclick = function(){ $('bioToggle').click(); setTimeout(renderAcct, 600); };
+  $('acctUpd').onclick = function(){ $('acctSheet').classList.add('hide'); $('checkUpd').click(); };
+  $('acctOut').onclick = function(){ $('acctSheet').classList.add('hide'); $('signOut').click(); };
   $('forgotBtn').onclick = function(){ var o = $('forgotBox').classList.toggle('hide'); this.setAttribute('aria-expanded', String(!o)); };
   $('useCode').onclick = function(){ gate(); $('codeIn').focus(); };
   $('bioSmall').onclick = function(){
@@ -596,7 +643,8 @@
     bioAvail().then(function(ok){ $('codeErr').textContent = ok ? 'Log in with the family code once — then you can turn on fingerprint or face unlock.' : 'This phone doesn’t offer fingerprint or face unlock here — use the family code.'; });
   };
   document.addEventListener('visibilitychange', function(){   // lock again after 5 minutes away
-    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (document.hidden) { hiddenAt = Date.now(); if (load(BIO) && code) document.body.classList.add('veiled'); return; }
+    document.body.classList.remove('veiled');
     if (load(BIO) && code && !locked && hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000) showLock();
   });
   $('codeIn').oninput = function(){ var v = fmtCode($('codeIn').value); if (v !== $('codeIn').value) $('codeIn').value = v; $('codeErr').textContent = ''; };
