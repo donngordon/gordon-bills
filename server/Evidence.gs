@@ -5,23 +5,8 @@
  * with Google's OCR, and sends the text back so the app can fill in the amount paid,
  * the status (Paid / Partial), the confirmation # and the payment method.
  *
- * SET UP (one time, about 5 minutes) — see server/README.md:
- *  0. Until steps 1-5 are done the app simply hides the receipt button — nothing breaks.
- *  1. In the Apps Script project behind Gordon Bills: + (Add a file) › Script › name it "Evidence", paste this whole file.
- *  2. Services (+) › "Drive API" › Add   (this is what reads the receipt).
- *  3a. In doGet, as the very first line inside the function, add (lets the app know receipts are switched on):
- *
- *       if (e && e.parameter && e.parameter.api === 'evidence-ping') return ContentService.createTextOutput(JSON.stringify({ ok: true, evidence: true })).setMimeType(ContentService.MimeType.JSON);
- *
- *  3b. In doPost, on the line right AFTER the family code has been checked
- *     (next to where api === 'save' is handled), add:
- *
- *       if (body.api === 'evidence') return ContentService.createTextOutput(JSON.stringify(handleEvidence_(body))).setMimeType(ContentService.MimeType.JSON);
- *
- *     (use the same variable name your doPost uses for the parsed request instead of "body", if different).
- *     IMPORTANT: it must come after the family-code check, so only the family can upload.
- *  4. Optional: put Ashley's Google account email in RECEIPT_VIEWERS below so the "View" links open for her too.
- *  5. Deploy › Manage deployments › Edit › Version: New version › Deploy (keeps the same web-app address).
+ * SET UP: see server/README.md (one paste for receipts + accounts, together with Accounts.gs).
+ * Uploads reach handleEvidence_ only through gbRoute_ in Accounts.gs, after the family code is checked.
  */
 
 var RECEIPT_FOLDER = 'Gordon Bills Receipts';

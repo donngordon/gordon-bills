@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kZRjcqQO6cqR4s7SZ4dMwnju+291zZ9HPekxNgoKAAc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cyshpK5aAhUoY908WvrqNAlaH6cFdMHLyh0OZ/QNEP0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -254,6 +254,20 @@
   .linkbtn.forgot{margin:10px 0 0 auto;font-size:13.5px;padding:6px 2px}
   .forgotbox{margin-top:4px;text-align:left;background:#fff;border:1px solid #E8DCC5;border-radius:16px;padding:14px 16px;font-size:13.5px;color:#4F483D;line-height:1.5;animation:rise .25s ease}
   .forgotbox b{color:var(--ink)} .forgotbox ol{margin:8px 0 0;padding-left:20px} .forgotbox li{margin:5px 0}
+  .af{text-align:left}
+  .fl{display:block;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);font-weight:700;margin:16px 2px 7px}
+  .fl:first-child{margin-top:0} .fl small{text-transform:none;letter-spacing:0;font-weight:400}
+  .gcard input.fi{text-align:left;letter-spacing:.2px;text-transform:none;font-size:17px;padding:15px 16px}
+  .gcard input.fi.code{text-transform:uppercase;letter-spacing:2.5px}
+  .gcard input.fi.code6{letter-spacing:10px;font-size:24px;text-align:center}
+  .pw{position:relative} .pw input.fi{padding-right:76px}
+  .eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:#F3EDE2;color:var(--goldDeep);font-weight:800;font-size:13px;border-radius:10px;padding:8px 11px;cursor:pointer}
+  .links{display:flex;justify-content:space-between;margin-top:6px}
+  .linkbtn.sm{margin:0;font-size:13.5px;padding:8px 2px}
+  .meter{height:6px;border-radius:6px;background:#EDE5D6;margin-top:10px;overflow:hidden}
+  .meter i{display:block;height:100%;width:0;border-radius:6px;background:#C0504D;transition:width .25s,background .25s}
+  .fh{font-size:12.5px;color:var(--muted);margin:7px 2px 0;line-height:1.4}
+  .okmsg{margin-top:16px;background:#E9F3EC;border:1px solid #CFE3D6;color:#2F6B4F;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;text-align:left}
   .only{font-size:13px;color:var(--muted);margin:18px auto 0;line-height:1.5}
   .only b{color:var(--ink)}
   .fine{margin-top:26px !important;padding-top:18px;border-top:1px solid #E4DACA;font-size:11.5px;color:#9A907E;line-height:1.55;text-align:left}
@@ -344,8 +358,9 @@
   </div>
   <div class="gcard">
     <div id="signIn">
-      <h1>Welcome back</h1>
-      <p class="gsub">Sign in to Gordon Bills with our family code.</p>
+      <h1 id="siT">Welcome back</h1>
+      <p class="gsub" id="siS">Sign in to Gordon Bills with our family code.</p>
+      <div id="codeForm">
       <label class="vh" for="codeIn">Family code</label>
       <input id="codeIn" placeholder="GB-XXXX-XXXX" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" inputmode="text">
       <div class="biorow">
@@ -363,8 +378,65 @@
       <button class="login" id="codeGo">Log in</button>
       <div class="divider"><span>OR</span></div>
       <button class="paste" id="codePaste" type="button"><span aria-hidden="true">📋</span> Paste code from the email</button>
+      <button class="linkbtn hide" id="toUser" type="button">Log in with username &amp; password</button>
+      </div>
+
+      <form id="userForm" class="af hide" novalidate>
+        <label class="fl" for="userIn">Username</label>
+        <input id="userIn" class="fi" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <label class="fl" for="passIn">Password</label>
+        <div class="pw"><input id="passIn" class="fi" name="current-password" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="passIn" aria-label="Show password">Show</button></div>
+        <div class="links"><button type="button" class="linkbtn sm" id="fuBtn">Forgot username?</button><button type="button" class="linkbtn sm" id="fpBtn">Forgot password?</button></div>
+        <button class="login" id="acctGo" type="submit">Log in</button>
+        <div class="divider"><span>NEW HERE?</span></div>
+        <button class="paste" id="mkBtn" type="button">Create your account</button>
+        <button class="linkbtn" id="toCode" type="button">Use the family code instead</button>
+      </form>
+
+      <form id="mkForm" class="af hide" novalidate>
+        <label class="fl" for="mkName">Your first name</label>
+        <input id="mkName" class="fi" autocomplete="given-name" placeholder="e.g. Donn">
+        <label class="fl" for="mkUser">Choose a username</label>
+        <input id="mkUser" class="fi" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. donn.gordon">
+        <label class="fl" for="mkEmail">Your email <small>— for a forgotten username or password</small></label>
+        <input id="mkEmail" class="fi" type="email" autocomplete="email" inputmode="email" autocapitalize="none">
+        <label class="fl" for="mkPass">Create a password</label>
+        <div class="pw"><input id="mkPass" class="fi" name="new-password" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="mkPass" aria-label="Show password">Show</button></div>
+        <div class="meter" aria-hidden="true"><i id="mkBar"></i></div>
+        <div class="fh" id="mkHint">At least 8 characters — a short sentence like “blue kitchen at noon” is great.</div>
+        <label class="fl" for="mkCode">Family code <small>— proves you’re family, needed once</small></label>
+        <input id="mkCode" class="fi code" placeholder="GB-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="login" id="mkGo" type="submit">Create account</button>
+        <button class="linkbtn" data-back type="button">Back to log in</button>
+      </form>
+
+      <form id="fuForm" class="af hide" novalidate>
+        <label class="fl" for="fuEmail">Email on your account</label>
+        <input id="fuEmail" class="fi" type="email" autocomplete="email" inputmode="email" autocapitalize="none">
+        <button class="login" id="fuGo" type="submit">Email me my username</button>
+        <button class="linkbtn" data-back type="button">Back to log in</button>
+      </form>
+
+      <form id="fpForm" class="af hide" novalidate>
+        <label class="fl" for="fpWho">Username or email</label>
+        <input id="fpWho" class="fi" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <button class="login" id="fpGo" type="submit">Email me a reset code</button>
+        <button class="linkbtn" data-back type="button">Back to log in</button>
+      </form>
+
+      <form id="rsForm" class="af hide" novalidate>
+        <label class="fl" for="rsCode">6-digit code from the email</label>
+        <input id="rsCode" class="fi code6" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="••••••">
+        <label class="fl" for="rsPass">New password</label>
+        <div class="pw"><input id="rsPass" class="fi" name="new-password" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="rsPass" aria-label="Show password">Show</button></div>
+        <div class="fh">At least 8 characters — a short sentence is great.</div>
+        <button class="login" id="rsGo" type="submit">Save &amp; log in</button>
+        <button class="linkbtn" id="rsAgain" type="button">Send a new code</button>
+      </form>
+
+      <div class="okmsg hide" id="siOk" role="status"></div>
       <div class="err" id="codeErr" role="alert"></div>
-      <p class="only">Only the <b>Gordon family</b> can open this.<br>Need the code? It’s in the Gordon Bills email.</p>
+      <p class="only">Only the <b>Gordon family</b> can open this.<br>Need the family code? It’s in the Gordon Bills email.</p>
     </div>
     <div id="unlock" class="hide">
       <h1 id="unlockT">Welcome back</h1>
@@ -474,7 +546,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 15<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
+    <div class="ver">GORDON BILLS · VERSION 16<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -566,7 +638,7 @@
 
   /* ---------- API ---------- */
   function api(params){
-    var post = params.api === 'save' || params.api === 'evidence';
+    var post = params.api !== 'bills';
     var opts = post
       ? { method:'POST', body: JSON.stringify(params), credentials:'omit', redirect:'follow' }
       : { credentials:'omit', redirect:'follow' };
@@ -595,12 +667,94 @@
 
   $('signOut').onclick = function(e){ e.preventDefault();
     if (window.confirm && !window.confirm('Log out of Gordon Bills on this phone? You will need the family code to log in again.')) return;
-    store(KEY, null); store(CACHE, null); store('gb_me', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
+    store(KEY, null); store(CACHE, null); store('gb_me', null); store('gb_user', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
     try { history.replaceState(null, '', location.pathname); } catch (x) {}
     $('codeIn').value = ''; gate('Logged out of this phone.'); };
 
   /* ---------- Gate ---------- */
-  function gate(msg){ show('gate'); $('signIn').classList.remove('hide'); $('unlock').classList.add('hide'); $('codeErr').textContent = msg || ''; }
+  function gate(msg){ show('gate'); $('signIn').classList.remove('hide'); $('unlock').classList.add('hide'); siMode(ACC ? 'user' : 'code'); $('codeErr').textContent = msg || ''; feat(); }
+
+  /* ---------- Accounts: username & password, create, forgot username / password ---------- */
+  var ACC = load('gb_feat_acct') === '1', fpWho = '';
+  var SI = { code: ['Welcome back', 'Sign in to Gordon Bills with our family code.'], user: ['Welcome back', 'Log in with your username and password.'],
+    mk: ['Create your account', 'Takes a minute. You’ll need our family code once.'], fu: ['Forgot your username?', 'We’ll email it to you.'],
+    fp: ['Forgot your password?', 'We’ll email you a 6-digit code to set a new one.'], rs: ['Set a new password', 'Type the code we just emailed you.'] };
+  var FORMS = { code:'codeForm', user:'userForm', mk:'mkForm', fu:'fuForm', fp:'fpForm', rs:'rsForm' };
+  function siMode(m){
+    Object.keys(FORMS).forEach(function(k){ $(FORMS[k]).classList.toggle('hide', k !== m); });
+    $('siT').textContent = SI[m][0]; $('siS').textContent = SI[m][1];
+    $('toUser').classList.toggle('hide', !ACC); $('codeErr').textContent = ''; siOk('');
+  }
+  function siOk(t){ $('siOk').textContent = t; $('siOk').classList.toggle('hide', !t); }
+  function feat(){   // does the server have accounts / receipts switched on?
+    fetch(API + '?api=features' + (code ? '&t=' + encodeURIComponent(code) : ''), { credentials:'omit', redirect:'follow' }).then(function(r){ return r.json(); })
+      .then(function(j){
+        var a = !!(j && j.accounts === true), e = !!(j && j.evidence === true);
+        if (e && !proofOn) { proofOn = true; if (cur) $('proofSec').classList.remove('hide'); }
+        if (a !== ACC) { ACC = a; store('gb_feat_acct', a ? '1' : null);
+          var onStart = !$('codeForm').classList.contains('hide') || !$('userForm').classList.contains('hide');
+          if (!$('gate').classList.contains('hide') && !$('signIn').classList.contains('hide') && onStart) siMode(ACC ? 'user' : 'code');
+          $('useCode').textContent = ACC ? 'Use password instead' : 'Use family code instead'; }
+      }).catch(function(){});
+  }
+  function busy(btn, on, label){ btn.disabled = on; btn.textContent = on ? 'One moment…' : label; }
+  function acctPost(btn, body, onOk){
+    var label = btn.textContent; $('codeErr').textContent = ''; siOk(''); busy(btn, true);
+    api(body).then(function(j){ busy(btn, false, label);
+      if (!j || !j.ok) { $('codeErr').textContent = (j && j.error) || 'That didn’t work — try again.'; if (j && j.needCode) siMode('code'); return; }
+      onOk(j);
+    }).catch(function(){ busy(btn, false, label); $('codeErr').textContent = 'No connection — nothing was sent. Try again.'; });
+  }
+  function acctIn(j){   // logged in with an account: the server hands over the family code
+    if (!/^GB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(String(j.code || ''))) { $('codeErr').textContent = 'Something went wrong — try again.'; return; }
+    var wasLocked = locked && !!load(BIO); if (wasLocked) { store(BIO, null); store('gb_bio_no', null); }
+    code = j.code; store(KEY, code); store('gb_me', j.name || ''); store('gb_user', j.username || ''); keepCodeInUrl();
+    ['passIn','mkPass','rsPass','rsCode'].forEach(function(id){ $(id).value = ''; });
+    api({ api:'bills', t:code }).then(function(r){
+      if (!r.ok) { gate(r.error); return; }
+      D = r.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; show('home'); bioLabel(); hello();
+      toast('Welcome, ' + (j.name || 'back')); offerBio();
+    }).catch(function(){ toast('No connection — try again in a moment'); });
+  }
+  function pwScore(pw){ var n = pw.length, k = 0; if (n >= 8) k++; if (n >= 12) k++; if (n >= 16) k++; if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) k++; if (/\d/.test(pw) || /[^\w]/.test(pw) || / /.test(pw)) k++;
+    if (/^(.)\1+$/.test(pw) || /^(12345678|123456789|qwerty|abcd1234|11111111|iloveyou|gordonbills)/i.test(pw)) k = 0; return n < 8 ? 0 : Math.min(4, k); }
+  $('mkPass').oninput = function(){ var sc = pwScore(this.value), bar = $('mkBar'); bar.style.width = (this.value ? Math.max(12, sc * 25) : 0) + '%';
+    bar.style.background = ['#C0504D','#C0504D','#C9A24A','#6E9F5B','#2F6B4F'][sc];
+    $('mkHint').textContent = this.value.length < 8 ? 'At least 8 characters — a short sentence like “blue kitchen at noon” is great.' : ['Too easy to guess — try a short sentence.','Okay — a little longer is better.','Good.','Strong ✓','Very strong ✓'][sc]; };
+  $('mkCode').oninput = function(){ var v = fmtCode(this.value); if (v !== this.value) this.value = v; };
+  $('rsCode').oninput = function(){ this.value = this.value.replace(/\D/g, '').slice(0, 6); };
+  [].forEach.call(document.querySelectorAll('[data-eye]'), function(b){ b.onclick = function(){ var i = $(b.getAttribute('data-eye')), show = i.type === 'password';
+    i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); }; });
+  [].forEach.call(document.querySelectorAll('[data-back]'), function(b){ b.onclick = function(){ siMode('user'); }; });
+  $('toUser').onclick = function(){ siMode('user'); $('userIn').focus(); };
+  $('toCode').onclick = function(){ siMode('code'); $('codeIn').focus(); };
+  $('mkBtn').onclick = function(){ siMode('mk'); $('mkName').focus(); };
+  $('fuBtn').onclick = function(){ siMode('fu'); $('fuEmail').focus(); };
+  $('fpBtn').onclick = function(){ siMode('fp'); $('fpWho').value = $('userIn').value; $('fpWho').focus(); };
+  $('userForm').onsubmit = function(e){ e.preventDefault();
+    var u = $('userIn').value.trim(), pw = $('passIn').value;
+    if (!u || !pw) { $('codeErr').textContent = 'Type your username and password.'; return; }
+    acctPost($('acctGo'), { api:'acct-login', username:u, password:pw }, acctIn); };
+  $('mkForm').onsubmit = function(e){ e.preventDefault();
+    var b = { api:'acct-create', name:$('mkName').value.trim(), username:$('mkUser').value.trim().toLowerCase(), email:$('mkEmail').value.trim(), password:$('mkPass').value, t:fmtCode($('mkCode').value) }, er = '';
+    if (!b.name) er = 'Type your first name.';
+    else if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(b.username)) er = 'Usernames are 3–24 letters or numbers (dots, dashes and underscores are fine).';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.email)) er = 'Type a working email — it’s how you get a forgotten username or password.';
+    else if (pwScore(b.password) < 1) er = b.password.length < 8 ? 'Use at least 8 characters for your password.' : 'That password is too easy to guess — try a short sentence.';
+    else if (b.t.length < 12) er = 'Type our family code — it looks like GB-XXXX-XXXX and is in the Gordon Bills email.';
+    if (er) { $('codeErr').textContent = er; return; }
+    acctPost($('mkGo'), b, acctIn); };
+  $('fuForm').onsubmit = function(e){ e.preventDefault();
+    var em = $('fuEmail').value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { $('codeErr').textContent = 'Type the email on your account.'; return; }
+    acctPost($('fuGo'), { api:'acct-forgot-user', email:em }, function(j){ siMode('user'); siOk(j.message || 'Check your email for your username.'); }); };
+  function sendReset(btn){ acctPost(btn, { api:'acct-forgot-pass', who:fpWho }, function(j){ siMode('rs'); siOk(j.message || 'Check your email for the code.'); $('rsCode').focus(); }); }
+  $('fpForm').onsubmit = function(e){ e.preventDefault(); fpWho = $('fpWho').value.trim(); if (!fpWho) { $('codeErr').textContent = 'Type your username or email.'; return; } sendReset($('fpGo')); };
+  $('rsAgain').onclick = function(){ sendReset(this); };
+  $('rsForm').onsubmit = function(e){ e.preventDefault();
+    var c6 = $('rsCode').value.replace(/\D/g, ''), pw = $('rsPass').value;
+    if (c6.length !== 6) { $('codeErr').textContent = 'Type the 6-digit code from the email.'; return; }
+    if (pwScore(pw) < 1) { $('codeErr').textContent = pw.length < 8 ? 'Use at least 8 characters for your new password.' : 'That password is too easy to guess — try a short sentence.'; return; }
+    acctPost($('rsGo'), { api:'acct-reset', who:fpWho, code:c6, password:pw }, acctIn); };
 
   /* ---------- Fingerprint / face unlock (this phone's own screen lock, via passkey) ---------- */
   var BIO = 'gb_bio', locked = false, hiddenAt = 0;
@@ -630,6 +784,7 @@
     locked = true; show('gate'); $('signIn').classList.add('hide'); $('unlock').classList.remove('hide');
     var me = load('gb_me'); $('unlockT').textContent = me ? 'Welcome back, ' + me : 'Welcome back';
     $('bioMsg').textContent = 'Tap to unlock with fingerprint or face'; $('codeErr').textContent = '';
+    $('useCode').textContent = ACC ? 'Use password instead' : 'Use family code instead';
     bioAvail().then(function(ok){
       if (!locked) return;
       if (!ok) { $('bioMsg').textContent = 'Fingerprint or face isn’t available in this browser right now — use the family code.'; return; }
@@ -656,7 +811,7 @@
     var me = load('gb_me') || '', on = !!load(BIO);
     $('acctAv').textContent = me ? me.charAt(0) : 'G';
     $('acctT').textContent = me || 'This phone';
-    $('acctSub').textContent = 'Gordon Bills on this phone' + (on ? ' · fingerprint lock on' : '');
+    $('acctSub').textContent = [load('gb_user') ? '@' + load('gb_user') : 'Gordon Bills on this phone'].concat(on ? ['fingerprint lock on'] : []).join(' · ');
     $('acctSwitch').textContent = me ? 'Not ' + me + '? Switch person' : 'Choose who is using this phone';
     $('acctLock').classList.toggle('hide', !on);
     $('acctBioS').textContent = on ? 'On — tap to turn off' : 'Off — tap to turn on';
@@ -684,7 +839,7 @@
   $('acctUpd').onclick = function(){ $('acctSheet').classList.add('hide'); $('checkUpd').click(); };
   $('acctOut').onclick = function(){ $('acctSheet').classList.add('hide'); $('signOut').click(); };
   $('forgotBtn').onclick = function(){ var o = $('forgotBox').classList.toggle('hide'); this.setAttribute('aria-expanded', String(!o)); };
-  $('useCode').onclick = function(){ gate(); $('codeIn').focus(); };
+  $('useCode').onclick = function(){ gate(); (ACC ? $('userIn') : $('codeIn')).focus(); };
   $('bioSmall').onclick = function(){
     if (load(BIO) && code) { showLock(); bioUnlock(false); return; }
     bioAvail().then(function(ok){ $('codeErr').textContent = ok ? 'Log in with the family code once — then you can turn on fingerprint or face unlock.' : 'This phone doesn’t offer fingerprint or face unlock here — use the family code.'; });
@@ -707,6 +862,7 @@
       $('codeGo').disabled = false; $('codeGo').textContent = 'Log in';
       if (!j.ok) { $('codeErr').textContent = j.error || 'That code did not work.'; return; }
       var wasLocked = locked && !!load(BIO); if (wasLocked) { store(BIO, null); store('gb_bio_no', null); }   // fingerprint failed: set it up fresh
+      if (ACC) api({ api:'acct-sync', t:c }).catch(function(){});
       code = c; store(KEY, c); keepCodeInUrl(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; show('home'); bioLabel(); hello(); needWho(offerBio);
     }).catch(function(){ $('codeGo').disabled = false; $('codeGo').textContent = 'Log in'; $('codeErr').textContent = 'No connection — try again.'; });
   };
@@ -877,11 +1033,7 @@
   /* ---------- Proof of payment: attach a receipt, read the amount, fill in the payment ---------- */
   var DRIVE = /^https:\/\/(drive|docs)\.google\.com\/[\w\-\/?=&.%]+$/;
   /* Only offer receipts once the server says it can store them (older server = feature stays hidden, nothing breaks) */
-  function checkProof(){
-    if (proofOn || !code) return;
-    fetch(API + '?api=evidence-ping&t=' + encodeURIComponent(code), { credentials:'omit', redirect:'follow' }).then(function(r){ return r.json(); })
-      .then(function(j){ proofOn = !!(j && j.evidence === true); if (proofOn && cur) $('proofSec').classList.remove('hide'); }).catch(function(){});
-  }
+  function checkProof(){ if (!proofOn && code) feat(); }
   function proofUi(state, title, sub){ var box = $('proofBox'); box.className = 'proofbtn' + (state ? ' ' + state : '');
     $('proofT').textContent = title; $('proofS').textContent = sub; }
   function resetProof(){ proof = null; proofBusy = false; $('proofIn').value = '';

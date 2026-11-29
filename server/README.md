@@ -1,28 +1,35 @@
-# Switching on receipts (proof of payment)
+# Switching on accounts and receipts (one-time server update)
 
-App version 10 adds **Proof of payment**: on any bill, tap **Add receipt or screenshot**, pick a photo, screenshot or PDF, and the app
-saves it to Google Drive › *Gordon Bills Receipts*, reads the amount on it, fills in **How much was paid**, sets the status
-(**Paid** if it covers the bill, **Partial** if not — showing what is still owed), and fills the confirmation # and payment method when it finds them.
-Tap **Save & send confirmation** to update the bill; the receipt link is saved on the bill, in the Sheet and in the confirmation email.
+The app already has these features. They stay hidden until the Apps Script service behind Gordon Bills is updated:
 
-The button stays hidden until the Apps Script service is updated (one time, about 5 minutes):
+- **Accounts**: each of you gets a **username and password**. The app knows who you are when you log in. You can **Create your account**, use **Forgot username?** (emailed to you) and **Forgot password?** (a 6-digit code is emailed to you).
+- **Receipts / proof of payment**: attach a photo, screenshot or PDF to a bill. The amount is read automatically, the bill is marked Paid or Partial, and the receipt is saved in Google Drive.
 
-1. Open the Apps Script project behind Gordon Bills (the bill tracker Sheet › Extensions › Apps Script).
-2. **+ › Script**, name it `Evidence`, and paste in everything from [`Evidence.gs`](Evidence.gs).
-3. **Services (+) › Drive API › Add.**
-4. In `doGet`, add as the very first line:
+## Steps (about 5 minutes, on a computer)
+
+1. Open the bill tracker Google Sheet, then **Extensions › Apps Script**.
+2. Click **+ › Script**, name it `Accounts`, and paste in everything from [`Accounts.gs`](Accounts.gs).
+3. Click **+ › Script** again, name it `Evidence`, and paste in everything from [`Evidence.gs`](Evidence.gs).
+4. On the left, **Services (+) › Drive API › Add**.
+5. In the file that has `function doGet(e)`, make this the **first line inside** `doGet`:
    ```js
-   if (e && e.parameter && e.parameter.api === 'evidence-ping') return ContentService.createTextOutput(JSON.stringify({ ok: true, evidence: true })).setMimeType(ContentService.MimeType.JSON);
+   var gbg = gbGet_(e); if (gbg) return gbg;
    ```
-5. In `doPost`, right **after** the family code is checked (next to the `api === 'save'` handling), add:
+   Then make this the **first line inside** `doPost`:
    ```js
-   if (body.api === 'evidence') return ContentService.createTextOutput(JSON.stringify(handleEvidence_(body))).setMimeType(ContentService.MimeType.JSON);
+   var gbp = gbRoute_(e); if (gbp) return gbp;
    ```
-   (use your own name for the parsed request if it isn't `body`).
-6. Optional: add Ashley's Google account to `RECEIPT_VIEWERS` so the **View** links open for her.
-7. Select `testReceiptSetup` › **Run** › approve the Drive permission.
-8. **Deploy › Manage deployments › ✏️ Edit › Version: New version › Deploy** (same web-app address, so the app keeps working).
+   If your functions use a name other than `e` (for example `function doPost(request)`), use that name instead.
+6. At the top, choose `gbSetupCheck`, click **Run** and allow the permissions (Drive for receipts, Gmail sending for reset emails).
+7. **Deploy › Manage deployments › ✏️ Edit › Version: New version › Deploy.** The web-app address stays the same.
 
-Open the app, tap **Check for updates**, open a bill: the **Proof of payment** box appears.
+Then open Gordon Bills on your phone. On the sign-in screen, tap **Create your account**. You'll need the family code once.
 
-Receipts stay private in your Drive (only the accounts you list can open them). Only photos/screenshots (JPEG, PNG, WebP, HEIC, GIF) and PDFs up to 15 MB are accepted, and uploads are only taken after the family code check.
+## How it stays safe
+
+- An account can only be created with the family code. The family code is still checked by your existing `doGet`, with the same lockout and alerts.
+- Passwords are never stored. Only a salted PBKDF2-HMAC-SHA256 hash is kept, in the script's private properties.
+- 5 wrong passwords lock that account for 15 minutes and email its owner.
+- **Forgot username** and **Forgot password** never reveal whether an account exists. Reset codes are 6 digits, stored hashed, and work for 15 minutes, 5 tries and one use.
+- Receipts are private in your Drive (*Gordon Bills Receipts*). Uploads are only accepted with the family code, and only as images or PDFs up to 15 MB.
+- If someone forgets everything, run `gbRemoveAccount('their-username')` in the editor so they can create the account again.

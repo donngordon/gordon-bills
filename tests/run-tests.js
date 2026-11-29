@@ -43,6 +43,18 @@ function mockApi(page, state) {
     const reply = o => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     if (req.method() === 'POST') {
       const b = JSON.parse(req.postData()); state.posts.push(b);
+      if (/^acct-/.test(b.api)) {   // mock of server/Accounts.gs
+        const U = state.users, sess = k => reply({ ok: true, code: CODE, name: U[k].name, username: k });
+        if (b.api === 'acct-create') { if (b.t !== CODE) return reply({ ok: false, error: 'That family code did not work.' });
+          if (U[b.username]) return reply({ ok: false, error: 'That username is taken — try another.' });
+          U[b.username] = { name: b.name, email: b.email, pw: b.password }; return sess(b.username); }
+        if (b.api === 'acct-login') { const a = U[String(b.username).toLowerCase()]; return a && a.pw === b.password ? sess(String(b.username).toLowerCase()) : reply({ ok: false, error: 'That username or password isn’t right.' }); }
+        if (b.api === 'acct-forgot-user') { state.mails.push({ to: b.email, kind: 'username' }); return reply({ ok: true, message: 'If that email is on a Gordon Bills account, your username is on its way.' }); }
+        if (b.api === 'acct-forgot-pass') { state.resetFor = b.who; state.mails.push({ kind: 'reset', code: '482913' }); return reply({ ok: true, message: 'If that matches an account, a 6-digit code is on its way.' }); }
+        if (b.api === 'acct-reset') { const k = Object.keys(U).find(k => k === b.who || U[k].email === b.who);
+          if (!k || b.code !== '482913') return reply({ ok: false, error: 'That code isn’t right or has expired — ask for a new one.' }); U[k].pw = b.password; return sess(k); }
+        if (b.api === 'acct-sync') return reply({ ok: b.t === CODE });
+      }
       if (b.t !== CODE) return reply({ ok: false, error: 'That family code did not work.' });
       if (b.api === 'evidence') {
         state.uploads.push(b);
@@ -58,7 +70,7 @@ function mockApi(page, state) {
       return reply({ ok: true, data: state.D, result: { key } });
     }
     const t = new URL(req.url()).searchParams.get('t');
-    if (new URL(req.url()).searchParams.get('api') === 'evidence-ping') { state.pings++; return reply(state.evidenceOn ? { ok: true, evidence: true } : { ok: true, data: state.D }); }
+    if (new URL(req.url()).searchParams.get('api') === 'features') { state.pings++; return reply(state.evidenceOn || state.accountsOn ? { ok: true, evidence: state.evidenceOn, accounts: state.accountsOn } : { ok: false, error: 'That family code did not work.' }); }
     if (t !== CODE) return reply({ ok: false, error: 'That family code did not work.' });
     return reply({ ok: true, data: state.D });
   });
@@ -75,7 +87,7 @@ async function run() {
   async function fresh(profile, opts = {}) {
     const ctx = await browser.newContext({ ...profile, serviceWorkers: opts.sw ? 'allow' : 'block' });
     const page = await ctx.newPage();
-    const state = { D: sampleData(), posts: [], uploads: [], quota: false, errors: [], csp: [], receiptText: '', evidenceOn: opts.evidenceOn !== false, pings: 0 };
+    const state = { D: sampleData(), posts: [], uploads: [], quota: false, errors: [], csp: [], receiptText: '', evidenceOn: opts.evidenceOn !== false, accountsOn: !!opts.accounts, users: {}, mails: [], pings: 0 };
     page.on('pageerror', e => state.errors.push(e.message));
     page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) state.csp.push(m.text()); });
     page.on('dialog', d => d.accept());
@@ -100,7 +112,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 15'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 16'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -272,6 +284,46 @@ async function run() {
       await p.click('#acctBtn'); await p.click('#acctSwitch'); await p.click('#whoBtns button:has-text("Ashley")'); await p.waitForTimeout(200);
       check((await p.textContent('#hello')) === 'Hi, Ashley', 'switch person failed');
     }, { me: false });
+    await test('Accounts: create account, log out, log back in with username & password', prof, async (p, s) => {
+      await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(500);
+      check(await p.isVisible('#userForm'), 'username login not shown when the server has accounts');
+      check(await p.getAttribute('#passIn', 'type') === 'password' && await p.getAttribute('#passIn', 'autocomplete') === 'current-password', 'password field not set up for password managers');
+      await p.click('#mkBtn'); check((await p.textContent('#siT')) === 'Create your account', 'create screen missing');
+      await p.fill('#mkName', 'Donn'); await p.fill('#mkUser', 'donn.gordon'); await p.fill('#mkEmail', 'donn@example.com');
+      await p.fill('#mkPass', '12345678'); await p.fill('#mkCode', 'gbtest0001'); await p.click('#mkGo');
+      check((await p.textContent('#codeErr')).includes('too easy'), 'weak password accepted');
+      await p.fill('#mkPass', 'blue kitchen at noon'); check(/strong/i.test(await p.textContent('#mkHint')), 'strength meter not working');
+      await p.click('#mkGo'); await p.waitForTimeout(800);
+      check(await p.isVisible('#home') && (await p.textContent('#hello')) === 'Hi, Donn', 'account login did not open the app as Donn');
+      check(!(await p.isVisible('#whoSheet')), 'asked who I am even though the account knows');
+      check(!s.posts.some(x => x.api === 'acct-create' && JSON.stringify(x).includes('GB-TEST-0001') && x.t !== 'GB-TEST-0001'), 'bad create payload');
+      await p.click('#acctBtn'); check((await p.textContent('#acctSub')).includes('@donn.gordon'), 'username not shown in account menu');
+      await p.click('#acctOut'); await p.waitForTimeout(400);
+      await p.fill('#userIn', 'donn.gordon'); await p.fill('#passIn', 'wrong one here'); await p.click('#acctGo'); await p.waitForTimeout(300);
+      check((await p.textContent('#codeErr')).includes('isn’t right'), 'wrong password not refused');
+      await p.click('[data-eye="passIn"]'); check(await p.getAttribute('#passIn', 'type') === 'text', 'show password did not work');
+      await p.fill('#passIn', 'blue kitchen at noon'); await p.click('#acctGo'); await p.waitForTimeout(800);
+      check(await p.isVisible('#home') && (await p.textContent('#hello')) === 'Hi, Donn', 'username login failed');
+    }, { accounts: true });
+    await test('Accounts: forgot username and forgot password (reset code)', prof, async (p, s) => {
+      s.users['ashley'] = { name: 'Ashley', email: 'ashley@example.com', pw: 'old garden gate' };
+      await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(500);
+      await p.click('#fuBtn'); await p.fill('#fuEmail', 'ashley@example.com'); await p.click('#fuGo'); await p.waitForTimeout(300);
+      check(await p.isVisible('#userForm') && (await p.textContent('#siOk')).includes('on its way'), 'forgot username did not confirm');
+      check(s.mails.some(m => m.kind === 'username'), 'username email not requested');
+      await p.click('#fpBtn'); await p.fill('#fpWho', 'ashley'); await p.click('#fpGo'); await p.waitForTimeout(300);
+      check(await p.isVisible('#rsForm'), 'reset code screen not shown');
+      check(await p.getAttribute('#rsCode', 'autocomplete') === 'one-time-code', 'code field cannot auto-fill from email/SMS');
+      await p.fill('#rsCode', '111111'); await p.fill('#rsPass', 'new river stones'); await p.click('#rsGo'); await p.waitForTimeout(300);
+      check((await p.textContent('#codeErr')).includes('isn’t right'), 'wrong reset code accepted');
+      await p.fill('#rsCode', '482913'); await p.click('#rsGo'); await p.waitForTimeout(800);
+      check(await p.isVisible('#home') && (await p.textContent('#hello')) === 'Hi, Ashley', 'reset did not log in as Ashley');
+      check(s.users.ashley.pw === 'new river stones', 'password not changed');
+    }, { accounts: true, me: false });
+    await test('Accounts stay hidden on a server without them (family code still works)', prof, async p => {
+      await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(500);
+      check(await p.isVisible('#codeForm') && !(await p.isVisible('#userForm')) && !(await p.isVisible('#toUser')), 'account screens shown on an older server');
+    }, { evidenceOn: false });
     await test('Install page signs in and links to the app', prof, async p => {
       await p.goto(p.url().split('?')[0] + 'install.html?k=' + CODE); await p.waitForTimeout(300);
       check((await p.getAttribute('#openBtn1', 'href')).includes('k=' + CODE), 'open link lacks code');
