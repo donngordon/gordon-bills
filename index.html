@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TjnQE2UW9U6DeVb3xlxWAxn2+eKbMMguF49UxMycUuw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-F2+eIEAnawrcoifaZm9loqG7DoiPoEb3dHXfGNkQcrM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -269,11 +269,21 @@
   .iconbtn.acct{right:68px}
   .acsc .achd{display:flex;align-items:center;gap:14px}
   .acav{flex:none;width:56px;height:56px;border-radius:50%;background:linear-gradient(160deg,#1E3253,var(--ink));color:var(--gold);font-family:var(--serif);font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--gold)}
+  .owners{display:flex;align-items:center;gap:14px;margin-top:20px;padding:14px 16px;border-radius:18px;background:linear-gradient(150deg,#1E3253,var(--ink));color:#fff;box-shadow:inset 0 -2px 0 rgba(184,151,90,.6),0 10px 24px rgba(14,26,43,.22)}
+  .owners .avs{display:flex;flex:none}
+  .owners .avs span{width:40px;height:40px;border-radius:50%;background:var(--ivory);color:var(--ink);font-family:var(--serif);font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--gold)}
+  .owners .avs span + span{margin-left:-10px;background:#F4E9D4}
+  .owners .ok{font-size:10.5px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);font-weight:700}
+  .owners .on{font-family:var(--serif);font-size:22px;margin-top:3px;line-height:1.25}
   .acwho{display:flex;gap:10px}
   .acwho button{flex:1;padding:13px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:15px;font-weight:700;cursor:pointer}
-  .acwho button.on{border-color:var(--ink);background:var(--ink);color:#fff}
+  .acwho button.on{border-color:var(--ink);background:var(--ink);color:#fff;box-shadow:inset 0 -2px 0 var(--gold)}
+  .acwho button i{font-style:normal;display:inline-flex;width:26px;height:26px;border-radius:50%;margin-right:8px;align-items:center;justify-content:center;font-family:var(--serif);background:var(--champ);color:var(--ink);font-size:13px;vertical-align:middle}
+  .acwho button.on i{background:var(--gold);color:var(--ink)}
   .acrow{display:flex;align-items:center;gap:13px;width:100%;margin-top:10px;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:#fff;text-align:left;cursor:pointer}
-  .acrow .ai{flex:none;width:38px;height:38px;border-radius:12px;background:var(--champ);display:flex;align-items:center;justify-content:center;font-size:18px}
+  .acrow .ai{flex:none;width:40px;height:40px;border-radius:12px;background:linear-gradient(180deg,#FBF4E6,#F1E5CD);display:flex;align-items:center;justify-content:center}
+  .acrow .ai svg{width:21px;height:21px;stroke:var(--goldDeep);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .acrow:active{transform:scale(.99)}
   .acrow b{display:block;font-size:15px;color:var(--ink)} .acrow small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
   .acout{display:block;width:100%;margin-top:18px;padding:15px;border-radius:16px;border:1.5px solid #E7C9CD;background:#FBF1F2;color:#8C2F39;font-size:15px;font-weight:800;cursor:pointer}
   body.veiled .wrap{filter:blur(18px)}
@@ -372,11 +382,13 @@
 <div class="sheet hide" id="acctSheet" role="dialog" aria-modal="true" aria-labelledby="acctT">
   <div class="scard acsc">
     <div class="achd"><div class="acav" id="acctAv">G</div><div><h3 id="acctT">Signed in</h3><div class="sub" id="acctSub">Gordon Bills on this phone</div></div></div>
-    <div class="lab" style="margin-top:20px">This phone belongs to</div>
+    <div class="owners"><div class="avs" id="acctAvs"><span>D</span><span>A</span></div>
+      <div><div class="ok">This app belongs to</div><div class="on" id="acctOwn">Donn &amp; Ashley</div></div></div>
+    <div class="lab" style="margin-top:18px">Who is using this phone?</div>
     <div class="acwho" id="acctWho"></div>
-    <button class="acrow hide" id="acctLock" type="button"><span class="ai">🔒</span><span><b>Lock now</b><small>Open again with your fingerprint or face</small></span></button>
-    <button class="acrow hide" id="acctBio" type="button"><span class="ai">☝️</span><span><b id="acctBioT">Fingerprint / face unlock</b><small id="acctBioS">Off</small></span></button>
-    <button class="acrow" id="acctUpd" type="button"><span class="ai">✨</span><span><b>Check for updates</b><small id="acctVer">Version 11</small></span></button>
+    <button class="acrow hide" id="acctLock" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><circle cx="12" cy="15.5" r="1.3"/></svg></span><span><b>Lock now</b><small>Open again with your fingerprint or face</small></span></button>
+    <button class="acrow hide" id="acctBio" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/></svg></span><span><b id="acctBioT">Fingerprint / face unlock</b><small id="acctBioS">Off</small></span></button>
+    <button class="acrow" id="acctUpd" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg></span><span><b>Check for updates</b><small id="acctVer">Version 11</small></span></button>
     <button class="acout" id="acctOut" type="button">Log out of this phone</button>
     <button class="linkbtn" id="acctClose" type="button">Close</button>
   </div>
@@ -450,7 +462,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 12<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
+    <div class="ver">GORDON BILLS · VERSION 13<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -621,8 +633,11 @@
     $('acctAv').textContent = me ? me.charAt(0) : 'G';
     $('acctT').textContent = me ? 'Signed in as ' + me : 'Signed in';
     $('acctSub').textContent = 'Gordon Bills on this phone' + (on ? ' · fingerprint lock on' : '');
+    var ppl = (D && D.people) || ['Donn','Ashley'];
+    $('acctOwn').textContent = (ppl.length > 1 ? ppl.slice(0, -1).join(', ') + ' & ' + ppl[ppl.length - 1] : ppl[0]);
+    $('acctAvs').innerHTML = ppl.slice(0, 3).map(function(n){ return '<span>' + esc(n.charAt(0)) + '</span>'; }).join('');
     var w = $('acctWho'); w.innerHTML = '';
-    ((D && D.people) || ['Donn','Ashley']).forEach(function(pn){ var b = document.createElement('button'); b.type = 'button'; b.textContent = pn; b.className = pn === me ? 'on' : '';
+    ((D && D.people) || ['Donn','Ashley']).forEach(function(pn){ var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<i>' + esc(pn.charAt(0)) + '</i>' + esc(pn); b.className = pn === me ? 'on' : '';
       b.onclick = function(){ store('gb_me', pn); renderAcct(); }; w.appendChild(b); });
     $('acctLock').classList.toggle('hide', !on);
     $('acctBioS').textContent = on ? 'On — tap to turn off' : 'Off — tap to turn on';

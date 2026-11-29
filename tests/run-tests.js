@@ -99,7 +99,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 12'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 13'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -231,6 +231,7 @@ async function run() {
       await p.goto(p.url().replace('127.0.0.1', 'localhost')); await p.waitForTimeout(500);
       check(await p.isVisible('#acctBtn'), 'account button not visible on home');
       await p.click('#acctBtn'); check(await p.isVisible('#acctSheet'), 'account sheet did not open');
+      check((await p.textContent('.owners')).includes('This app belongs to') && (await p.textContent('#acctOwn')) === 'Donn & Ashley', 'owners line wrong: ' + await p.textContent('#acctOwn'));
       await p.click('#acctWho button:has-text("Donn")'); check((await p.textContent('#acctT')) === 'Signed in as Donn', 'name not set');
       check(!(await p.isVisible('#acctLock')), 'lock shown before fingerprint is on');
       await p.click('#acctBio'); await p.waitForTimeout(800);
