@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-B4eaSkO0QqX5p1fJIhbmHLdEhVhCuT+PWy4a5n183Ts='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kZRjcqQO6cqR4s7SZ4dMwnju+291zZ9HPekxNgoKAAc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -274,7 +274,11 @@
   .owners .avs span{width:40px;height:40px;border-radius:50%;background:var(--ivory);color:var(--ink);font-family:var(--serif);font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--gold)}
   .owners .avs span + span{margin-left:-10px;background:#F4E9D4}
   .owners .ok{font-size:10.5px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);font-weight:700}
-  .owners .on{font-family:var(--serif);font-size:22px;margin-top:3px;line-height:1.25}
+  .owners.me{margin-top:0}
+  .owners.me .acav{width:60px;height:60px;font-size:28px;background:var(--ivory);color:var(--ink)}
+  .owners .ms{font-size:12.5px;color:#C9CFD8;margin-top:3px}
+  .acwho button{padding:16px}
+  .owners .on{font-family:var(--serif);font-size:24px;margin-top:3px;line-height:1.25}
   .acwho{display:flex;gap:10px}
   .acwho button{flex:1;padding:13px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:15px;font-weight:700;cursor:pointer}
   .acwho button.on{border-color:var(--ink);background:var(--ink);color:#fff;box-shadow:inset 0 -2px 0 var(--gold)}
@@ -381,16 +385,24 @@
 <!-- Account: who am I, lock, sign out -->
 <div class="sheet hide" id="acctSheet" role="dialog" aria-modal="true" aria-labelledby="acctT">
   <div class="scard acsc">
-    <div class="achd"><div class="acav" id="acctAv">G</div><div><h3 id="acctT">Signed in</h3><div class="sub" id="acctSub">Gordon Bills on this phone</div></div></div>
-    <div class="owners"><div class="avs" id="acctAvs"><span>D</span><span>A</span></div>
-      <div><div class="ok">This app belongs to</div><div class="on" id="acctOwn">Donn &amp; Ashley</div></div></div>
-    <div class="lab" style="margin-top:18px">Who is using this phone?</div>
-    <div class="acwho" id="acctWho"></div>
+    <div class="owners me"><div class="acav" id="acctAv">G</div>
+      <div><div class="ok">Signed in as</div><div class="on" id="acctT">Gordon Bills</div><div class="ms" id="acctSub">On this phone</div></div></div>
     <button class="acrow hide" id="acctLock" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><circle cx="12" cy="15.5" r="1.3"/></svg></span><span><b>Lock now</b><small>Open again with your fingerprint or face</small></span></button>
     <button class="acrow hide" id="acctBio" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/></svg></span><span><b id="acctBioT">Fingerprint / face unlock</b><small id="acctBioS">Off</small></span></button>
     <button class="acrow" id="acctUpd" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg></span><span><b>Check for updates</b><small id="acctVer">Version 11</small></span></button>
     <button class="acout" id="acctOut" type="button">Log out of this phone</button>
+    <button class="linkbtn" id="acctSwitch" type="button">Not you? Switch person</button>
     <button class="linkbtn" id="acctClose" type="button">Close</button>
+  </div>
+</div>
+
+<!-- Who is using this phone (asked once) -->
+<div class="sheet hide" id="whoSheet" role="dialog" aria-modal="true" aria-labelledby="whoT">
+  <div class="scard biosc">
+    <div class="fpbig static" style="font-family:var(--serif);font-size:34px;color:var(--goldDeep)">G</div>
+    <h3 id="whoT">Who’s using this phone?</h3>
+    <div class="sub">Gordon Bills will remember you on this phone, greet you by name and fill in your name for you.</div>
+    <div class="acwho" id="whoBtns" style="margin-top:18px"></div>
   </div>
 </div>
 
@@ -432,7 +444,7 @@
 <!-- Home -->
 <div id="home" class="wrap hide">
   <div class="top">
-    <div class="kick">The Gordon Family</div>
+    <div class="kick" id="hello">The Gordon Family</div>
     <div class="title">Household Bills</div>
     <button class="iconbtn acct" id="acctBtn" aria-label="Account, lock and sign out"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 19.5c1.3-3.2 4-4.8 7.2-4.8s5.9 1.6 7.2 4.8"/></svg></button>
     <button class="iconbtn" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg></button>
@@ -462,7 +474,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 14<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
+    <div class="ver">GORDON BILLS · VERSION 15<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -643,20 +655,28 @@
   function renderAcct(){
     var me = load('gb_me') || '', on = !!load(BIO);
     $('acctAv').textContent = me ? me.charAt(0) : 'G';
-    $('acctT').textContent = me ? 'Signed in as ' + me : 'Signed in';
+    $('acctT').textContent = me || 'This phone';
     $('acctSub').textContent = 'Gordon Bills on this phone' + (on ? ' · fingerprint lock on' : '');
-    var ppl = (D && D.people) || ['Donn','Ashley'];
-    $('acctOwn').textContent = (ppl.length > 1 ? ppl.slice(0, -1).join(', ') + ' & ' + ppl[ppl.length - 1] : ppl[0]);
-    $('acctAvs').innerHTML = ppl.slice(0, 3).map(function(n){ return '<span>' + esc(n.charAt(0)) + '</span>'; }).join('');
-    var w = $('acctWho'); w.innerHTML = '';
-    ((D && D.people) || ['Donn','Ashley']).forEach(function(pn){ var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<i>' + esc(pn.charAt(0)) + '</i>' + esc(pn); b.className = pn === me ? 'on' : '';
-      b.onclick = function(){ store('gb_me', pn); renderAcct(); }; w.appendChild(b); });
+    $('acctSwitch').textContent = me ? 'Not ' + me + '? Switch person' : 'Choose who is using this phone';
     $('acctLock').classList.toggle('hide', !on);
     $('acctBioS').textContent = on ? 'On — tap to turn off' : 'Off — tap to turn on';
     bioAvail().then(function(ok){ $('acctBio').classList.toggle('hide', !ok); });
     $('acctVer').textContent = 'Version ' + ((document.querySelector('.ver').textContent.match(/VERSION (\d+)/) || ['', ''])[1]);
   }
   $('acctBtn').onclick = function(){ renderAcct(); $('acctSheet').classList.remove('hide'); };
+  $('acctSwitch').onclick = function(){ $('acctSheet').classList.add('hide'); askWho(); };
+  /* Who is using this phone: asked once, then the app greets and fills in that person */
+  function hello(){ var me = load('gb_me'); $('hello').textContent = me ? 'Hi, ' + me : 'The Gordon Family'; }
+  var whoThen = null;
+  function askWho(then){
+    whoThen = then || null; var w = $('whoBtns'); w.innerHTML = '';
+    ((D && D.people) || ['Donn','Ashley']).forEach(function(pn){ var b = document.createElement('button'); b.type = 'button';
+      b.innerHTML = '<i>' + esc(pn.charAt(0)) + '</i>' + esc(pn);
+      b.onclick = function(){ store('gb_me', pn); $('whoSheet').classList.add('hide'); hello(); toast('Hi ' + pn + ' — Gordon Bills will remember you on this phone');
+        var t = whoThen; whoThen = null; if (t) t(); }; w.appendChild(b); });
+    $('whoSheet').classList.remove('hide');
+  }
+  function needWho(then){ if (load('gb_me')) { if (then) then(); return; } askWho(then); }
   $('acctClose').onclick = function(){ $('acctSheet').classList.add('hide'); };
   $('acctSheet').onclick = function(e){ if (e.target === this) this.classList.add('hide'); };
   $('acctLock').onclick = function(){ $('acctSheet').classList.add('hide'); showLock(); };
@@ -687,7 +707,7 @@
       $('codeGo').disabled = false; $('codeGo').textContent = 'Log in';
       if (!j.ok) { $('codeErr').textContent = j.error || 'That code did not work.'; return; }
       var wasLocked = locked && !!load(BIO); if (wasLocked) { store(BIO, null); store('gb_bio_no', null); }   // fingerprint failed: set it up fresh
-      code = c; store(KEY, c); keepCodeInUrl(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; show('home'); bioLabel(); offerBio();
+      code = c; store(KEY, c); keepCodeInUrl(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; show('home'); bioLabel(); hello(); needWho(offerBio);
     }).catch(function(){ $('codeGo').disabled = false; $('codeGo').textContent = 'Log in'; $('codeErr').textContent = 'No connection — try again.'; });
   };
 
@@ -1023,6 +1043,7 @@
   var origRender = renderHome;
   renderHome = function(){ if (!$('people').children.length) buildStatic(); origRender(); };
   function startApp(){
+    hello(); setTimeout(function(){ if (!locked && code && !$('home').classList.contains('hide')) needWho(); }, 900);
     var cached = null; try { cached = JSON.parse(load(CACHE) || 'null'); } catch (e) { cached = null; }
     if (cached && cached.bills) { D = cached; renderHome(); show('home'); refresh(true); }   // instant, then update quietly
     else { show('home'); refresh(false); }

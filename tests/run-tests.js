@@ -79,6 +79,7 @@ async function run() {
     page.on('pageerror', e => state.errors.push(e.message));
     page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) state.csp.push(m.text()); });
     page.on('dialog', d => d.accept());
+    if (opts.me !== false) await ctx.addInitScript(() => { try { if (!localStorage.getItem('gb_me') && !sessionStorage.getItem('t_noMe')) localStorage.setItem('gb_me', 'Donn'); } catch (e) {} });
     await mockApi(page, state);
     if (opts.signedIn !== false) await page.goto(base + '?k=' + CODE); else await page.goto(base);
     await page.waitForTimeout(600);
@@ -99,7 +100,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 14'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 15'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -211,12 +212,14 @@ async function run() {
       check(await p.isVisible('#signIn') && (await p.textContent('#gate h1')) === 'Welcome back', 'new sign-in screen missing');
       check((await p.textContent('#codeGo')) === 'Log in', 'Log in button missing');
       await p.click('#forgotBtn'); check((await p.textContent('#forgotBox')).includes('Search your email'), 'forgot-code help missing');
-      await p.fill('#codeIn', 'gb-test-0001'); await p.click('#codeGo'); await p.waitForTimeout(1200);
+      await p.fill('#codeIn', 'gb-test-0001'); await p.click('#codeGo'); await p.waitForTimeout(600);
       check(await p.isVisible('#home'), 'code sign-in failed');
+      check(await p.isVisible('#whoSheet'), 'app did not ask who is using this phone');
+      await p.click('#whoBtns button:has-text("Ashley")'); await p.waitForTimeout(1000);
+      check((await p.textContent('#hello')) === 'Hi, Ashley', 'home does not greet the person');
       check(await p.isVisible('#bioSheet'), 'fingerprint offer not shown after sign-in');
       await p.click('#bioOn'); await p.waitForTimeout(500);
       check(!!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'fingerprint unlock not turned on');
-      await p.evaluate(() => localStorage.setItem('gb_me', 'Ashley'));
       await p.reload(); await p.waitForTimeout(1000);
       check(await p.isVisible('#home'), 'reopening did not ask for the fingerprint straight away');
       await p.click('#acctBtn'); await p.click('#acctLock'); await p.waitForTimeout(200);
@@ -243,8 +246,9 @@ async function run() {
       await p.goto(p.url().replace('127.0.0.1', 'localhost')); await p.waitForTimeout(500);
       check(await p.isVisible('#acctBtn'), 'account button not visible on home');
       await p.click('#acctBtn'); check(await p.isVisible('#acctSheet'), 'account sheet did not open');
-      check((await p.textContent('.owners')).includes('This app belongs to') && (await p.textContent('#acctOwn')) === 'Donn & Ashley', 'owners line wrong: ' + await p.textContent('#acctOwn'));
-      await p.click('#acctWho button:has-text("Donn")'); check((await p.textContent('#acctT')) === 'Signed in as Donn', 'name not set');
+      check((await p.textContent('#acctT')) === 'Donn', 'should show only my name');
+      check(!(await p.textContent('#acctSheet')).includes('Ashley'), 'account menu shows the other person');
+      check((await p.textContent('#hello')) === 'Hi, Donn', 'home does not greet me');
       check(!(await p.isVisible('#acctLock')), 'lock shown before fingerprint is on');
       await p.click('#acctBio'); await p.waitForTimeout(800);
       check(!!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'fingerprint not turned on from account sheet');
@@ -256,6 +260,18 @@ async function run() {
       check((await p.textContent('#codeErr')).includes('Logged out'), 'no logged-out message');
       check(!(await p.evaluate(() => localStorage.getItem('gb_code') || localStorage.getItem('gb_data') || localStorage.getItem('gb_bio'))), 'log out left data on the phone');
     });
+    await test('Recognises who is using the phone: asks once, then only my name', prof, async (p, s) => {
+      await p.waitForTimeout(800);
+      check(await p.isVisible('#whoSheet'), 'did not ask who is using this phone');
+      check(!(await p.textContent('#hello')).includes('Hi'), 'greeted before knowing who');
+      await p.click('#whoBtns button:has-text("Donn")'); await p.waitForTimeout(300);
+      check((await p.textContent('#hello')) === 'Hi, Donn', 'no greeting');
+      await p.reload(); await p.waitForTimeout(1200);
+      check(!(await p.isVisible('#whoSheet')), 'asked again after it already knew');
+      check((await p.textContent('#hello')) === 'Hi, Donn', 'did not remember me');
+      await p.click('#acctBtn'); await p.click('#acctSwitch'); await p.click('#whoBtns button:has-text("Ashley")'); await p.waitForTimeout(200);
+      check((await p.textContent('#hello')) === 'Hi, Ashley', 'switch person failed');
+    }, { me: false });
     await test('Install page signs in and links to the app', prof, async p => {
       await p.goto(p.url().split('?')[0] + 'install.html?k=' + CODE); await p.waitForTimeout(300);
       check((await p.getAttribute('#openBtn1', 'href')).includes('k=' + CODE), 'open link lacks code');
