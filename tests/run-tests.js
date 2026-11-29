@@ -91,6 +91,7 @@ async function run() {
     page.on('pageerror', e => state.errors.push(e.message));
     page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) state.csp.push(m.text()); });
     page.on('dialog', d => d.accept());
+    if (!opts.fresh) await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('t_init')) { sessionStorage.setItem('t_init', '1'); sessionStorage.setItem('gb_unlocked', '1'); } } catch (e) {} });
     if (opts.me !== false) await ctx.addInitScript(() => { try { if (!localStorage.getItem('gb_me') && !sessionStorage.getItem('t_noMe')) localStorage.setItem('gb_me', 'Donn'); } catch (e) {} });
     await mockApi(page, state);
     if (opts.signedIn !== false) await page.goto(base + '?k=' + CODE); else await page.goto(base);
@@ -112,7 +113,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 16'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 17'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -232,7 +233,7 @@ async function run() {
       check(await p.isVisible('#bioSheet'), 'fingerprint offer not shown after sign-in');
       await p.click('#bioOn'); await p.waitForTimeout(500);
       check(!!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'fingerprint unlock not turned on');
-      await p.reload(); await p.waitForTimeout(1000);
+      await p.evaluate(() => sessionStorage.removeItem('gb_unlocked')); await p.reload(); await p.waitForTimeout(1000);
       check(await p.isVisible('#home'), 'reopening did not ask for the fingerprint straight away');
       await p.click('#acctBtn'); await p.click('#acctLock'); await p.waitForTimeout(200);
       check(await p.isVisible('#unlock') && !(await p.isVisible('#home')), 'app not locked');
@@ -240,7 +241,7 @@ async function run() {
       await p.click('#bioGo'); await p.waitForTimeout(800);
       check(await p.isVisible('#home'), 'fingerprint did not unlock');
       // fingerprint key deleted from the phone: family code still gets in, and fingerprint is set up fresh
-      await p.evaluate(() => localStorage.setItem('gb_bio', 'AAAAAAAAAAAAAAAAAAAAAA'));
+      await p.evaluate(() => { localStorage.setItem('gb_bio', 'AAAAAAAAAAAAAAAAAAAAAA'); sessionStorage.removeItem('gb_unlocked'); });
       await p.reload(); await p.waitForTimeout(1000);
       check(await p.isVisible('#unlock'), 'missing key should stay locked');
       await p.click('#bioGo'); await p.waitForTimeout(800);
@@ -324,6 +325,18 @@ async function run() {
       await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(500);
       check(await p.isVisible('#codeForm') && !(await p.isVisible('#userForm')) && !(await p.isVisible('#toUser')), 'account screens shown on an older server');
     }, { evidenceOn: false });
+    await test('Privacy: must log in every time the app opens; nothing shows behind menus', prof, async p => {
+      check(await p.isVisible('#gate') && !(await p.isVisible('#home')), 'bills shown without logging in');
+      check(!(await p.isVisible('#owed')), 'amount owed visible before login');
+      check((await p.textContent('#siS')).includes('log in each time'), 'no explanation on the login screen');
+      await p.fill('#codeIn', 'gb-test-0001'); await p.click('#codeGo'); await p.waitForTimeout(800);
+      check(await p.isVisible('#home'), 'login did not open the bills');
+      await p.click('#acctBtn'); await p.waitForTimeout(100);
+      check(await p.evaluate(() => document.body.classList.contains('sheetopen') && getComputedStyle(document.getElementById('home')).filter.includes('blur')), 'amounts not hidden behind the account menu');
+      await p.click('#acctClose'); await p.waitForTimeout(100);
+      check(!(await p.evaluate(() => document.body.classList.contains('sheetopen'))), 'blur stayed after closing');
+      await p.reload(); await p.waitForTimeout(600); check(await p.isVisible('#home'), 'reload in the same session should not ask again');
+    }, { fresh: true });
     await test('Install page signs in and links to the app', prof, async p => {
       await p.goto(p.url().split('?')[0] + 'install.html?k=' + CODE); await p.waitForTimeout(300);
       check((await p.getAttribute('#openBtn1', 'href')).includes('k=' + CODE), 'open link lacks code');

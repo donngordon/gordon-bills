@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cyshpK5aAhUoY908WvrqNAlaH6cFdMHLyh0OZ/QNEP0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-E2/7Vl2GY/agSy3+TlmPE1hbYBpxHiIc4IJrY9awJJg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -304,7 +304,8 @@
   .acrow:active{transform:scale(.99)}
   .acrow b{display:block;font-size:15px;color:var(--ink)} .acrow small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
   .acout{display:block;width:100%;margin-top:18px;padding:15px;border-radius:16px;border:1.5px solid #E7C9CD;background:#FBF1F2;color:#8C2F39;font-size:15px;font-weight:800;cursor:pointer}
-  body.veiled .wrap{filter:blur(18px)}
+  body.veiled .wrap,body.sheetopen .wrap{filter:blur(16px)}
+  body.sheetopen .wrap{pointer-events:none}
   .biosc{text-align:center} .biosc .sub{margin:8px auto 4px;max-width:340px;line-height:1.5}
   @media (min-width:700px){
     .gate{align-items:center;justify-content:center;padding:40px 20px;background:transparent}
@@ -546,7 +547,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 16<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
+    <div class="ver">GORDON BILLS · VERSION 17<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -667,7 +668,7 @@
 
   $('signOut').onclick = function(e){ e.preventDefault();
     if (window.confirm && !window.confirm('Log out of Gordon Bills on this phone? You will need the family code to log in again.')) return;
-    store(KEY, null); store(CACHE, null); store('gb_me', null); store('gb_user', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
+    sess(false); store(KEY, null); store(CACHE, null); store('gb_me', null); store('gb_user', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
     try { history.replaceState(null, '', location.pathname); } catch (x) {}
     $('codeIn').value = ''; gate('Logged out of this phone.'); };
 
@@ -712,7 +713,7 @@
     ['passIn','mkPass','rsPass','rsCode'].forEach(function(id){ $(id).value = ''; });
     api({ api:'bills', t:code }).then(function(r){
       if (!r.ok) { gate(r.error); return; }
-      D = r.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; show('home'); bioLabel(); hello();
+      D = r.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; sess(true); show('home'); bioLabel(); hello();
       toast('Welcome, ' + (j.name || 'back')); offerBio();
     }).catch(function(){ toast('No connection — try again in a moment'); });
   }
@@ -758,6 +759,13 @@
 
   /* ---------- Fingerprint / face unlock (this phone's own screen lock, via passkey) ---------- */
   var BIO = 'gb_bio', locked = false, hiddenAt = 0;
+  /* You must log in (fingerprint/face, password or family code) every time the app is opened */
+  function sess(v){ try { if (v === undefined) return sessionStorage.getItem('gb_unlocked') === '1'; if (v) sessionStorage.setItem('gb_unlocked', '1'); else sessionStorage.removeItem('gb_unlocked'); } catch (e) { return false; } }
+  function requireLogin(){
+    sess(false); D = D || null;
+    if (load(BIO)) { showLock(true); return; }
+    locked = true; gate(''); $('siS').textContent = 'For your privacy, log in each time you open Gordon Bills.';
+  }
   function rnd(n){ var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
   function b64u(buf){ return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
   function unb64u(t){ t = t.replace(/-/g,'+').replace(/_/g,'/'); while (t.length % 4) t += '='; var b = atob(t), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
@@ -781,7 +789,7 @@
   $('bioLater').onclick = function(){ $('bioSheet').classList.add('hide'); store('gb_bio_no', '1'); bioLabel(); };
   $('bioSheet').onclick = function(e){ if (e.target === this) $('bioLater').click(); };
   function showLock(auto){
-    locked = true; show('gate'); $('signIn').classList.add('hide'); $('unlock').classList.remove('hide');
+    locked = true; sess(false); show('gate'); $('signIn').classList.add('hide'); $('unlock').classList.remove('hide');
     var me = load('gb_me'); $('unlockT').textContent = me ? 'Welcome back, ' + me : 'Welcome back';
     $('bioMsg').textContent = 'Tap to unlock with fingerprint or face'; $('codeErr').textContent = '';
     $('useCode').textContent = ACC ? 'Use password instead' : 'Use family code instead';
@@ -798,7 +806,7 @@
     if (!quiet) $('bioMsg').textContent = 'Waiting for your fingerprint or face…';
     navigator.credentials.get({ publicKey: { challenge: rnd(32), timeout: 60000, userVerification: 'required',
       allowCredentials: [{ type:'public-key', id: unb64u(id), transports: ['internal'] }] } })
-      .then(function(){ bioBusy = false; if (!locked) return; locked = false; store('gb_bio_fail', null); startApp(); })
+      .then(function(){ bioBusy = false; if (!locked) return; locked = false; sess(true); store('gb_bio_fail', null); startApp(); })
       .catch(function(e){ bioBusy = false; if (!locked) return;
         var n = (e && e.name) || '';
         if (n === 'SecurityError' || n === 'NotSupportedError') { $('bioMsg').textContent = 'Fingerprint or face can’t be used here — use the family code.'; return; }
@@ -845,9 +853,9 @@
     bioAvail().then(function(ok){ $('codeErr').textContent = ok ? 'Log in with the family code once — then you can turn on fingerprint or face unlock.' : 'This phone doesn’t offer fingerprint or face unlock here — use the family code.'; });
   };
   document.addEventListener('visibilitychange', function(){   // lock again after 5 minutes away
-    if (document.hidden) { hiddenAt = Date.now(); if (load(BIO) && code) document.body.classList.add('veiled'); return; }
+    if (document.hidden) { hiddenAt = Date.now(); if (code) document.body.classList.add('veiled'); return; }
     document.body.classList.remove('veiled');
-    if (load(BIO) && code && !locked && hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000) showLock(true);
+    if (code && !locked && hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000) requireLogin();
   });
   $('codeIn').oninput = function(){ var v = fmtCode($('codeIn').value); if (v !== $('codeIn').value) $('codeIn').value = v; $('codeErr').textContent = ''; };
   $('codeIn').onkeydown = function(e){ if (e.key === 'Enter') $('codeGo').click(); };
@@ -863,7 +871,7 @@
       if (!j.ok) { $('codeErr').textContent = j.error || 'That code did not work.'; return; }
       var wasLocked = locked && !!load(BIO); if (wasLocked) { store(BIO, null); store('gb_bio_no', null); }   // fingerprint failed: set it up fresh
       if (ACC) api({ api:'acct-sync', t:c }).catch(function(){});
-      code = c; store(KEY, c); keepCodeInUrl(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; show('home'); bioLabel(); hello(); needWho(offerBio);
+      code = c; store(KEY, c); keepCodeInUrl(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; sess(true); show('home'); bioLabel(); hello(); needWho(offerBio);
     }).catch(function(){ $('codeGo').disabled = false; $('codeGo').textContent = 'Log in'; $('codeErr').textContent = 'No connection — try again.'; });
   };
 
@@ -1187,6 +1195,12 @@
   };
   function openAskLabel(){ $('askSend').textContent = askKind === 'resolved' ? 'Mark resolved' : 'Send'; }
 
+  /* Anything open on top (account menu, questions, etc.) hides the amounts behind it */
+  (function(){ var sheets = [].slice.call(document.querySelectorAll('.sheet'));
+    function sync(){ document.body.classList.toggle('sheetopen', sheets.some(function(x){ return !x.classList.contains('hide'); })); }
+    if (window.MutationObserver) sheets.forEach(function(x){ new MutationObserver(sync).observe(x, { attributes:true, attributeFilter:['class'] }); });
+  })();
+
   /* ---------- Start ---------- */
   var m = location.hash.match(/k=([^&]+)/) || location.search.match(/[?&]k=([^&]+)/);
   if (m) store(KEY, decodeURIComponent(m[1]));
@@ -1205,7 +1219,7 @@
     else bioEnroll(); };
   bioLabel();
   if (!code) gate();
-  else if (load(BIO)) showLock(true);
+  else if (!sess()) requireLogin();
   else startApp();
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && code && D && !locked) refresh(true); });
   /* Updates: phones pick up the newest app by themselves */

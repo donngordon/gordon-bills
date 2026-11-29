@@ -1,12 +1,12 @@
 # Gordon Bills — Security & Testing
 
-Last review: **November 19, 2026** · App version 16 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**, and to the **OWASP Mobile Application Security Verification Standard (MASVS v2)** with **MASTG** tests.
+Last review: **November 19, 2026** · App version 17 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**, and to the **OWASP Mobile Application Security Verification Standard (MASVS v2)** with **MASTG** tests.
 
 ## Results at a glance
 
 | Check | Result |
 |---|---|
-| Automated end-to-end tests (iPhone, Android, desktop) | **71 / 71 pass** |
+| Automated end-to-end tests (iPhone, Android, desktop) | **74 / 74 pass** |
 | Accessibility (axe-core, WCAG 2.1 AA) | **0 violations** on home, payment and install screens |
 | Lighthouse – app (mobile) | Performance **99** · Accessibility **100** · Best practices **96** |
 | Lighthouse – install page (mobile) | Performance **100** · Accessibility **100** · Best practices **96** |
