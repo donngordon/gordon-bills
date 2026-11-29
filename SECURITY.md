@@ -1,6 +1,6 @@
 # Gordon Bills — Security & Testing
 
-Last review: **November 19, 2026** · App version 13 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**, and to the **OWASP Mobile Application Security Verification Standard (MASVS v2)** with **MASTG** tests.
+Last review: **November 19, 2026** · App version 14 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**, and to the **OWASP Mobile Application Security Verification Standard (MASVS v2)** with **MASTG** tests.
 
 ## Results at a glance
 

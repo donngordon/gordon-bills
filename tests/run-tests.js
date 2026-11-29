@@ -99,7 +99,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 13'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 14'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -217,11 +217,23 @@ async function run() {
       await p.click('#bioOn'); await p.waitForTimeout(500);
       check(!!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'fingerprint unlock not turned on');
       await p.evaluate(() => localStorage.setItem('gb_me', 'Ashley'));
-      await p.reload(); await p.waitForTimeout(600);
-      check(await p.isVisible('#unlock') && !(await p.isVisible('#home')), 'app not locked on reopen');
+      await p.reload(); await p.waitForTimeout(1000);
+      check(await p.isVisible('#home'), 'reopening did not ask for the fingerprint straight away');
+      await p.click('#acctBtn'); await p.click('#acctLock'); await p.waitForTimeout(200);
+      check(await p.isVisible('#unlock') && !(await p.isVisible('#home')), 'app not locked');
       check((await p.textContent('#unlockT')) === 'Welcome back, Ashley', 'greeting wrong');
       await p.click('#bioGo'); await p.waitForTimeout(800);
       check(await p.isVisible('#home'), 'fingerprint did not unlock');
+      // fingerprint key deleted from the phone: family code still gets in, and fingerprint is set up fresh
+      await p.evaluate(() => localStorage.setItem('gb_bio', 'AAAAAAAAAAAAAAAAAAAAAA'));
+      await p.reload(); await p.waitForTimeout(1000);
+      check(await p.isVisible('#unlock'), 'missing key should stay locked');
+      await p.click('#bioGo'); await p.waitForTimeout(800);
+      check((await p.textContent('#bioMsg')).includes('didn’t work'), 'no friendly failure message');
+      await p.click('#useCode'); await p.fill('#codeIn', 'gb-test-0001'); await p.click('#codeGo'); await p.waitForTimeout(1200);
+      check(await p.isVisible('#home') && await p.isVisible('#bioSheet'), 'code did not get in or fingerprint not offered again');
+      await p.click('#bioOn'); await p.waitForTimeout(500);
+      check((await p.evaluate(() => localStorage.getItem('gb_bio'))) !== 'AAAAAAAAAAAAAAAAAAAAAA', 'fingerprint not set up fresh');
       await p.click('#signOut'); await p.waitForTimeout(200);
       check(!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'sign out did not remove fingerprint unlock');
     });
