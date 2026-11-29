@@ -99,7 +99,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 10'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 11'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -202,6 +202,28 @@ async function run() {
       await p.fill('#codeIn', 'gbtest9999'); check((await p.inputValue('#codeIn')) === 'GB-TEST-9999', 'code not auto-formatted');
       await p.click('#codeGo'); await p.waitForTimeout(300); check((await p.textContent('#codeErr')).length > 0, 'wrong code accepted');
       await p.fill('#codeIn', 'gb-test-0001'); await p.click('#codeGo'); await p.waitForTimeout(400); check(await p.isVisible('#home'), 'right code rejected');
+    });
+    await test('New sign-in screen; fingerprint / face unlock locks and unlocks the app', prof, async p => {
+      const cdp = await p.context().newCDPSession(p); await cdp.send('WebAuthn.enable');
+      await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true } });
+      await p.goto(p.url().replace('127.0.0.1', 'localhost')); await p.waitForTimeout(500);   // passkeys need a real host name, not an IP
+      await p.click('#signOut'); await p.waitForTimeout(200);
+      check(await p.isVisible('#signIn') && (await p.textContent('#gate h1')) === 'Welcome back', 'new sign-in screen missing');
+      check((await p.textContent('#codeGo')) === 'Log in', 'Log in button missing');
+      await p.click('#forgotBtn'); check((await p.textContent('#forgotBox')).includes('Search your email'), 'forgot-code help missing');
+      await p.fill('#codeIn', 'gb-test-0001'); await p.click('#codeGo'); await p.waitForTimeout(1200);
+      check(await p.isVisible('#home'), 'code sign-in failed');
+      check(await p.isVisible('#bioSheet'), 'fingerprint offer not shown after sign-in');
+      await p.click('#bioOn'); await p.waitForTimeout(500);
+      check(!!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'fingerprint unlock not turned on');
+      await p.evaluate(() => localStorage.setItem('gb_me', 'Ashley'));
+      await p.reload(); await p.waitForTimeout(600);
+      check(await p.isVisible('#unlock') && !(await p.isVisible('#home')), 'app not locked on reopen');
+      check((await p.textContent('#unlockT')) === 'Welcome back, Ashley', 'greeting wrong');
+      await p.click('#bioGo'); await p.waitForTimeout(800);
+      check(await p.isVisible('#home'), 'fingerprint did not unlock');
+      await p.click('#signOut'); await p.waitForTimeout(200);
+      check(!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'sign out did not remove fingerprint unlock');
     });
     await test('Install page signs in and links to the app', prof, async p => {
       await p.goto(p.url().split('?')[0] + 'install.html?k=' + CODE); await p.waitForTimeout(300);

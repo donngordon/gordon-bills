@@ -1,12 +1,12 @@
 # Gordon Bills — Security & Testing
 
-Last review: **November 19, 2026** · App version 10 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**.
+Last review: **November 19, 2026** · App version 11 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**.
 
 ## Results at a glance
 
 | Check | Result |
 |---|---|
-| Automated end-to-end tests (iPhone, Android, desktop) | **53 / 53 pass** |
+| Automated end-to-end tests (iPhone, Android, desktop) | **56 / 56 pass** |
 | Accessibility (axe-core, WCAG 2.1 AA) | **0 violations** on home, payment and install screens |
 | Lighthouse – app (mobile) | Performance **99** · Accessibility **100** · Best practices **96** |
 | Lighthouse – install page (mobile) | Performance **100** · Accessibility **100** · Best practices **96** |
@@ -47,6 +47,12 @@ Run the tests yourself: `node tests/run-tests.js` (needs Node and Playwright).
 - Receipt links shown in the app must be `https://drive.google.com` / `docs.google.com` links; anything else is ignored (tested), and links open with `noopener noreferrer` (SI-15).
 - The receipt button only appears once the server confirms support, so the app never posts uploads to an older server (tested).
 - Server code and setup: [`server/`](server/README.md).
+
+## Added November 29, 2026 (app version 11): new sign-in screen & fingerprint / face unlock
+
+- Redesigned sign-in screen (family code, paste from email, private-use notice).
+- Optional **fingerprint / face unlock** per phone, using a passkey held by the phone's own screen lock (WebAuthn, platform authenticator, user verification required). After the first sign-in with the family code the app offers to turn it on; it then opens with a touch or glance and locks again after 5 minutes in the background (AC-11, IA-2).
+- This is a lock on the phone's copy of the app; the family code is still what the server checks for every read and save. Sign out removes it. Tested with a virtual authenticator.
 
 ## Review cadence
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AfZxUnE/Kxx5z9N/MYj5VbqnbXF3efKzPc9/gLwXQL4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AAKacJT1Z0wwWTqedJmHyZK8o0VFZZa13VfyA7A7eC4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -48,8 +48,6 @@
   .inst .go{flex:none;background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--ink);border:0;border-radius:999px;padding:11px 16px;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px}
   .inst .go svg{width:16px;height:16px;stroke:var(--ink);fill:none;stroke-width:2.4}
   .inst .x{position:absolute;top:4px;right:8px;background:none;border:0;color:#8C96A6;font-size:18px;cursor:pointer;padding:2px 4px}
-  .gate .inst{margin:22px 0 0;text-align:left}
-  .gate .inst img{width:56px;height:56px;margin:0;padding:0;box-shadow:0 4px 12px rgba(0,0,0,.35)}
   .sheet{position:fixed;inset:0;background:rgba(14,26,43,.55);display:flex;align-items:flex-end;justify-content:center;z-index:60}
   .sheet .scard{background:var(--ivory);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:22px 22px calc(26px + var(--safe-bot));box-shadow:0 -10px 30px rgba(0,0,0,.2)}
   .sheet .hd{display:flex;align-items:center;gap:14px}
@@ -211,7 +209,7 @@
   .f input,.f textarea{border-radius:12px}
   .f input[type=date]{min-height:48px;display:block;text-align:left}
   .f input[type=date]::-webkit-date-and-time-value{text-align:left}
-  .wrap,.gate{min-height:100vh;min-height:100dvh}
+  .wrap{min-height:100vh;min-height:100dvh}
   body{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-y:none}
 
   /* Computers & tablets: the app sits in an elegant frame */
@@ -219,21 +217,62 @@
     html,body{background:radial-gradient(1200px 700px at 50% -10%,#22355A 0%,var(--ink) 60%) fixed,var(--ink)}
     .wrap{margin:36px auto;min-height:calc(100vh - 72px);border-radius:28px;overflow:hidden;background:var(--champ);box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(184,151,90,.35)}
     .dock{left:50%;right:auto;width:560px;transform:translateX(-50%);bottom:36px;border-radius:0 0 28px 28px}
-    .gate{background:transparent}
-    .gate > *{position:relative}
     .sheet .scard{border-radius:24px;margin-bottom:36px}
     .sheet{align-items:center}
   }
 
-  /* Code screen */
-  .gate .paste{margin-top:12px;background:transparent;border:1px solid rgba(184,151,90,.55);color:var(--gold);border-radius:999px;padding:11px 22px;font-size:14px;font-weight:700;cursor:pointer}
-  .gate{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;background:radial-gradient(circle at 50% 30%,var(--ink2),var(--ink) 70%);color:#fff;text-align:center}
-  .gate img{width:96px;height:96px;border-radius:24px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
-  .gate h1{font-family:var(--serif);font-weight:600;font-size:30px;margin:22px 0 6px}
-  .gate p{color:#C9CFD8;font-size:15px;line-height:1.5;margin:0 0 26px;max-width:320px}
-  .gate input{width:100%;max-width:320px;padding:16px;border-radius:14px;border:1px solid rgba(184,151,90,.5);background:rgba(255,255,255,.06);color:#fff;font-size:20px;letter-spacing:3px;text-align:center;text-transform:uppercase;outline:none}
-  .gate input::placeholder{color:rgba(255,255,255,.35);letter-spacing:2px}
-  .gate .gold{max-width:320px;margin-top:16px}
+  /* Sign-in screen */
+  .gate{min-height:100vh;min-height:100dvh;background:var(--champ);color:var(--text);display:flex;flex-direction:column}
+  .gband{position:relative;overflow:hidden;background:linear-gradient(165deg,#1E3253 0%,#13223A 50%,var(--ink) 100%);padding:calc(34px + var(--safe-top)) 24px 74px;border-bottom:1px solid rgba(184,151,90,.35)}
+  .gband .glow{position:absolute;inset:-40% -20% auto;height:260px;background:radial-gradient(closest-side,rgba(201,166,104,.14),transparent);pointer-events:none}
+  .gband:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+  .brand{position:relative;display:flex;align-items:center;justify-content:center;gap:14px}
+  .brand img{width:58px;height:58px;border-radius:16px;box-shadow:0 0 0 1px rgba(184,151,90,.6),0 10px 26px rgba(0,0,0,.45)}
+  .brand .bn{font-family:var(--serif);font-size:28px;font-weight:600;color:#fff;letter-spacing:.3px;line-height:1.1}
+  .brand .bk{font-size:10.5px;letter-spacing:3.5px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-top:5px}
+  .gcard{position:relative;flex:1;margin-top:-40px;background:var(--ivory);border-radius:30px 30px 0 0;padding:38px 24px calc(30px + var(--safe-bot));box-shadow:0 -12px 30px rgba(14,26,43,.18);text-align:center;animation:rise .45s cubic-bezier(.2,.9,.3,1)}
+  .gcard > *{max-width:400px;margin-left:auto;margin-right:auto}
+  @keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+  .gcard h1{font-family:var(--serif);font-weight:600;font-size:32px;color:var(--ink);margin:0;letter-spacing:.2px}
+  .gsub{color:var(--muted);font-size:15px;margin:8px 0 26px;line-height:1.45}
+  .gcard input{display:block;width:100%;padding:17px 16px;border-radius:16px;border:1.5px solid #E2D5BC;background:#fff;color:var(--ink);font-size:19px;letter-spacing:3px;text-align:center;text-transform:uppercase;outline:none;font-family:var(--sans);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 4px 14px rgba(184,151,90,.10);transition:border-color .2s,box-shadow .2s}
+  .gcard input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(184,151,90,.18)}
+  .gcard input::placeholder{color:#B9AE99;letter-spacing:2.5px}
+  .biorow{display:flex;align-items:center;gap:12px;margin:14px auto 0;text-align:left}
+  .fpbtn{flex:none;width:56px;height:56px;border-radius:16px;border:1.5px solid #E2D5BC;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s}
+  .fpbtn:active{transform:scale(.94)}
+  .fpbtn svg,.fpbig svg{width:28px;height:28px;stroke:var(--goldDeep);fill:none;stroke-width:1.6;stroke-linecap:round}
+  .fpbtn.ready{border-color:var(--gold);background:linear-gradient(180deg,#fff,#FBF4E6)}
+  .or{color:var(--muted);font-size:13px}
+  .biohint{flex:1;background:#F3EDE2;border-radius:14px;padding:10px 13px;font-size:12.5px;color:#6E6658;line-height:1.4}
+  .login{display:block;width:100%;margin-top:18px;padding:17px;border:0;border-radius:16px;background:linear-gradient(180deg,#1B2A42,var(--ink));color:#fff;font-size:16px;font-weight:700;letter-spacing:.5px;cursor:pointer;box-shadow:0 10px 24px rgba(14,26,43,.28),inset 0 -2px 0 rgba(184,151,90,.55);transition:transform .15s}
+  .login:active{transform:scale(.98)} .login:disabled{opacity:.65}
+  .divider{display:flex;align-items:center;gap:14px;margin:22px auto;color:#A39882;font-size:11px;letter-spacing:2px}
+  .divider:before,.divider:after{content:"";flex:1;height:1px;background:#E4DACA}
+  .gcard .paste{display:block;width:100%;padding:15px;border-radius:16px;border:1.5px solid #E2D5BC;background:#fff;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
+  .gcard .err{color:#8C2F39;font-size:14px;margin-top:14px;min-height:0}
+  .linkbtn.forgot{margin:10px 0 0 auto;font-size:13.5px;padding:6px 2px}
+  .forgotbox{margin-top:4px;text-align:left;background:#fff;border:1px solid #E8DCC5;border-radius:16px;padding:14px 16px;font-size:13.5px;color:#4F483D;line-height:1.5;animation:rise .25s ease}
+  .forgotbox b{color:var(--ink)} .forgotbox ol{margin:8px 0 0;padding-left:20px} .forgotbox li{margin:5px 0}
+  .only{font-size:13px;color:var(--muted);margin:18px auto 0;line-height:1.5}
+  .only b{color:var(--ink)}
+  .fine{margin-top:26px !important;padding-top:18px;border-top:1px solid #E4DACA;font-size:11.5px;color:#9A907E;line-height:1.55;text-align:left}
+  .fine b{color:#6E6658}
+  .gcard .inst{margin-top:22px;text-align:left}
+  .fpbig{position:relative;width:112px;height:112px;margin:8px auto 0;border-radius:50%;border:0;background:radial-gradient(circle at 50% 35%,#fff,#F6EEDF);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 0 1.5px var(--gold),0 14px 34px rgba(184,151,90,.35)}
+  .fpbig svg{width:54px;height:54px;stroke-width:1.4}
+  .fpbig .ring{position:absolute;inset:-10px;border-radius:50%;border:1.5px solid rgba(184,151,90,.55);animation:pulse 2.2s ease-out infinite}
+  @keyframes pulse{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.18);opacity:0}}
+  .fpbig.static{width:84px;height:84px;margin:0 auto 16px;cursor:default} .fpbig.static svg{width:42px;height:42px}
+  .tap{margin-top:22px;font-size:14px;color:var(--muted);min-height:20px}
+  .linkbtn{display:block;margin:18px auto 0;background:none;border:0;color:var(--goldDeep);font-weight:700;font-size:15px;cursor:pointer;padding:8px}
+  .biosc{text-align:center} .biosc .sub{margin:8px auto 4px;max-width:340px;line-height:1.5}
+  @media (min-width:700px){
+    .gate{align-items:center;justify-content:center;padding:40px 20px;background:transparent}
+    .gband{width:100%;max-width:460px;border-radius:30px 30px 0 0;border:1px solid rgba(184,151,90,.35);border-bottom:0}
+    .gcard{flex:none;width:100%;max-width:460px;border-radius:30px;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(184,151,90,.35)}
+  }
+  @media (prefers-reduced-motion:reduce){.gcard,.fpbig .ring{animation:none}}
 
   /* Success overlay */
   .done{position:fixed;inset:0;background:rgba(14,26,43,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;color:#fff;text-align:center;padding:30px;animation:fade .2s ease}
@@ -274,17 +313,58 @@
 
 <!-- Family code -->
 <div id="gate" class="gate hide">
-  <img src="icons/icon-192.png" alt="">
-  <h1>Gordon Bills</h1>
-  <p>First time on this phone? Enter our family code — it's in the Gordon Bills email. You'll only do this once.</p>
-  <input id="codeIn" placeholder="GB-XXXX-XXXX" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" inputmode="text">
-  <button class="gold" id="codeGo">Open our bills</button>
-  <button class="paste" id="codePaste">Paste code</button>
-  <div class="err" id="codeErr"></div>
-  <div class="inst hide" id="instGate">
-    <img src="icons/icon-192.png" alt="Gordon Bills icon">
-    <div class="tx"><div class="t1">Get the app</div><div class="t2">Install with its own icon.</div></div>
-    <button class="go" data-install><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Install</button>
+  <div class="gband">
+    <div class="glow"></div>
+    <div class="brand"><img src="icons/icon-192.png" alt=""><div><div class="bn">Gordon Bills</div><div class="bk">Family · Private</div></div></div>
+  </div>
+  <div class="gcard">
+    <div id="signIn">
+      <h1>Welcome back</h1>
+      <p class="gsub">Sign in to Gordon Bills with our family code.</p>
+      <label class="vh" for="codeIn">Family code</label>
+      <input id="codeIn" placeholder="GB-XXXX-XXXX" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" inputmode="text">
+      <div class="biorow">
+        <button class="fpbtn" id="bioSmall" type="button" aria-label="Unlock with fingerprint or face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/><path d="M3.6 9.6A8.6 8.6 0 0 1 12 2.6c1.6 0 3.2.4 4.5 1.2"/><path d="M8.3 18.6c.7-1.4 1.1-3.1 1.1-5"/></svg></button>
+        <span class="or">or</span>
+        <div class="biohint" id="bioHint">Use your fingerprint, face or screen lock — you can turn it on after you sign in.</div>
+      </div>
+      <button class="linkbtn forgot" id="forgotBtn" type="button" aria-expanded="false">Forgot the family code?</button>
+      <div class="forgotbox hide" id="forgotBox">
+        <b>Finding the family code</b>
+        <ol><li>Search your email for <b>“Gordon Bills”</b> — every Gordon Bills email has the code and a one-tap link that signs you in.</li>
+        <li>Already signed in on another phone? Open Gordon Bills there — the code is in the address after <b>?k=</b>.</li>
+        <li>Lost a phone, or think someone else has the code? Donn can send a new code to both of us from the bill tracker (it replaces the old one everywhere).</li></ol>
+      </div>
+      <button class="login" id="codeGo">Log in</button>
+      <div class="divider"><span>OR</span></div>
+      <button class="paste" id="codePaste" type="button"><span aria-hidden="true">📋</span> Paste code from the email</button>
+      <div class="err" id="codeErr" role="alert"></div>
+      <p class="only">Only the <b>Gordon family</b> can open this.<br>Need the code? It’s in the Gordon Bills email.</p>
+    </div>
+    <div id="unlock" class="hide">
+      <h1 id="unlockT">Welcome back</h1>
+      <p class="gsub">Gordon Bills is locked on this phone.</p>
+      <button class="fpbig" id="bioGo" type="button"><span class="ring"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/><path d="M3.6 9.6A8.6 8.6 0 0 1 12 2.6c1.6 0 3.2.4 4.5 1.2"/><path d="M8.3 18.6c.7-1.4 1.1-3.1 1.1-5"/></svg></button>
+      <div class="tap" id="bioMsg">Tap to unlock with fingerprint or face</div>
+      <button class="linkbtn" id="useCode" type="button">Use family code instead</button>
+    </div>
+    <div class="fine"><b>Private household app.</b> Bill details only open with our family code. Wrong codes are locked out after 20 tries and we both get an alert.</div>
+    <div class="inst hide" id="instGate">
+      <img src="icons/icon-192.png" alt="Gordon Bills icon">
+      <div class="tx"><div class="t1">Get the app</div><div class="t2">Install with its own icon.</div></div>
+      <button class="go" data-install><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Install</button>
+    </div>
+  </div>
+</div>
+
+<!-- Turn on fingerprint / face unlock -->
+<div class="sheet hide" id="bioSheet">
+  <div class="scard biosc">
+    <div class="fpbig static"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/><path d="M3.6 9.6A8.6 8.6 0 0 1 12 2.6c1.6 0 3.2.4 4.5 1.2"/><path d="M8.3 18.6c.7-1.4 1.1-3.1 1.1-5"/></svg></div>
+    <h3>Open with your fingerprint or face?</h3>
+    <div class="sub">Next time, Gordon Bills opens with a touch or a glance instead of the family code. It works only on this phone.</div>
+    <button class="login" id="bioOn" type="button">Turn on</button>
+    <button class="linkbtn" id="bioLater" type="button">Not now</button>
   </div>
 </div>
 
@@ -344,7 +424,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 10<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Sign out of this phone</a></div>
+    <div class="ver">GORDON BILLS · VERSION 11<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Sign out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -465,12 +545,60 @@
 
   $('signOut').onclick = function(e){ e.preventDefault();
     if (window.confirm && !window.confirm('Sign out of Gordon Bills on this phone? You will need the family code to open it again.')) return;
-    store(KEY, null); store(CACHE, null); store('gb_me', null); code = ''; D = null;
+    store(KEY, null); store(CACHE, null); store('gb_me', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
     try { history.replaceState(null, '', location.pathname); } catch (x) {}
     $('codeIn').value = ''; gate('Signed out of this phone.'); };
 
   /* ---------- Gate ---------- */
-  function gate(msg){ show('gate'); $('codeErr').textContent = msg || ''; }
+  function gate(msg){ show('gate'); $('signIn').classList.remove('hide'); $('unlock').classList.add('hide'); $('codeErr').textContent = msg || ''; }
+
+  /* ---------- Fingerprint / face unlock (this phone's own screen lock, via passkey) ---------- */
+  var BIO = 'gb_bio', locked = false, hiddenAt = 0;
+  function rnd(n){ var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+  function b64u(buf){ return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+  function unb64u(t){ t = t.replace(/-/g,'+').replace(/_/g,'/'); while (t.length % 4) t += '='; var b = atob(t), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function bioAvail(){ try { return window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
+      ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){ return false; }) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } }
+  function bioLabel(){ bioAvail().then(function(ok){ var el = $('bioToggle'); if (!el) return; el.parentNode.classList.toggle('hide', !ok);
+      el.textContent = load(BIO) ? 'Fingerprint unlock: On' : 'Turn on fingerprint unlock'; });
+    bioAvail().then(function(ok){ $('bioSmall').classList.toggle('ready', ok);
+      $('bioHint').textContent = ok ? 'Use your fingerprint, face or screen lock — turn it on after you sign in.' : 'Sign in with the family code from the Gordon Bills email.'; }); }
+  function offerBio(){ if (load(BIO) || load('gb_bio_no')) return;
+    bioAvail().then(function(ok){ if (ok) setTimeout(function(){ $('bioSheet').classList.remove('hide'); }, 700); }); }
+  function bioEnroll(){
+    var who = load('gb_me') || 'Gordon family';
+    return navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'Gordon Bills' }, user: { id: rnd(16), name: who, displayName: who },
+      pubKeyCredParams: [{ type:'public-key', alg:-7 }, { type:'public-key', alg:-257 }], timeout: 60000, attestation: 'none',
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' } } })
+      .then(function(c){ store(BIO, b64u(c.rawId)); store('gb_bio_no', null); bioLabel(); toast('Fingerprint unlock is on ✓'); return true; })
+      .catch(function(){ toast('Fingerprint unlock was not turned on'); return false; });
+  }
+  $('bioOn').onclick = function(){ $('bioSheet').classList.add('hide'); bioEnroll(); };
+  $('bioLater').onclick = function(){ $('bioSheet').classList.add('hide'); store('gb_bio_no', '1'); bioLabel(); };
+  $('bioSheet').onclick = function(e){ if (e.target === this) $('bioLater').click(); };
+  function showLock(){
+    locked = true; show('gate'); $('signIn').classList.add('hide'); $('unlock').classList.remove('hide');
+    var me = load('gb_me'); $('unlockT').textContent = me ? 'Welcome back, ' + me : 'Welcome back';
+    $('bioMsg').textContent = 'Tap to unlock with fingerprint or face'; $('codeErr').textContent = '';
+  }
+  $('bioGo').onclick = function(){
+    var id = load(BIO); if (!id) { gate(); return; }
+    $('bioMsg').textContent = 'Waiting for your fingerprint or face…';
+    navigator.credentials.get({ publicKey: { challenge: rnd(32), timeout: 60000, userVerification: 'required',
+      allowCredentials: [{ type:'public-key', id: unb64u(id), transports: ['internal', 'hybrid'] }] } })
+      .then(function(){ locked = false; startApp(); })
+      .catch(function(){ $('bioMsg').textContent = 'That didn’t work — tap to try again, or use the family code.'; });
+  };
+  $('forgotBtn').onclick = function(){ var o = $('forgotBox').classList.toggle('hide'); this.setAttribute('aria-expanded', String(!o)); };
+  $('useCode').onclick = function(){ gate(); $('codeIn').focus(); };
+  $('bioSmall').onclick = function(){
+    if (load(BIO) && code) { showLock(); $('bioGo').click(); return; }
+    bioAvail().then(function(ok){ $('codeErr').textContent = ok ? 'Log in with the family code once — then you can turn on fingerprint or face unlock.' : 'This phone doesn’t offer fingerprint or face unlock here — use the family code.'; });
+  };
+  document.addEventListener('visibilitychange', function(){   // lock again after 5 minutes away
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (load(BIO) && code && !locked && hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000) showLock();
+  });
   $('codeIn').oninput = function(){ var v = fmtCode($('codeIn').value); if (v !== $('codeIn').value) $('codeIn').value = v; $('codeErr').textContent = ''; };
   $('codeIn').onkeydown = function(e){ if (e.key === 'Enter') $('codeGo').click(); };
   $('codePaste').onclick = function(){
@@ -481,10 +609,10 @@
     var c = fmtCode($('codeIn').value); $('codeIn').value = c; if (c.length < 12) { $('codeErr').textContent = 'The code looks like GB-XXXX-XXXX — it is in the Gordon Bills email.'; return; }
     $('codeGo').disabled = true; $('codeGo').textContent = 'Checking…';
     api({ api:'bills', t:c }).then(function(j){
-      $('codeGo').disabled = false; $('codeGo').textContent = 'Open our bills';
+      $('codeGo').disabled = false; $('codeGo').textContent = 'Log in';
       if (!j.ok) { $('codeErr').textContent = j.error || 'That code did not work.'; return; }
-      code = c; store(KEY, c); keepCodeInUrl(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); show('home');
-    }).catch(function(){ $('codeGo').disabled = false; $('codeGo').textContent = 'Open our bills'; $('codeErr').textContent = 'No connection — try again.'; });
+      code = c; store(KEY, c); keepCodeInUrl(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; show('home'); offerBio();
+    }).catch(function(){ $('codeGo').disabled = false; $('codeGo').textContent = 'Log in'; $('codeErr').textContent = 'No connection — try again.'; });
   };
 
   /* ---------- Home ---------- */
@@ -818,13 +946,19 @@
   keepCodeInUrl();
   var origRender = renderHome;
   renderHome = function(){ if (!$('people').children.length) buildStatic(); origRender(); };
-  if (!code) gate();
-  else {
+  function startApp(){
     var cached = null; try { cached = JSON.parse(load(CACHE) || 'null'); } catch (e) { cached = null; }
     if (cached && cached.bills) { D = cached; renderHome(); show('home'); refresh(true); }   // instant, then update quietly
     else { show('home'); refresh(false); }
   }
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden && code && D) refresh(true); });
+  $('bioToggle').onclick = function(e){ e.preventDefault();
+    if (load(BIO)) { if (!window.confirm || window.confirm('Turn off fingerprint unlock on this phone?')) { store(BIO, null); store('gb_bio_no', '1'); bioLabel(); toast('Fingerprint unlock is off'); } }
+    else bioEnroll(); };
+  bioLabel();
+  if (!code) gate();
+  else if (load(BIO)) showLock();
+  else startApp();
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && code && D && !locked) refresh(true); });
   /* Updates: phones pick up the newest app by themselves */
   if ('serviceWorker' in navigator) {
     var hadCtrl = !!navigator.serviceWorker.controller, reloaded = false;
