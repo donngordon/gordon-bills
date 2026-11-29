@@ -40,7 +40,9 @@ jobs:
       - name: Security checks
         run: |
           set -e
-          if git grep -n -i -E "GB-[A-Z0-9]{4}-[A-Z0-9]{4}|5da7ccbb|password|apikey|secret" -- . ':!*.png' ':!SECURITY.md' ':!tests/*' ':!.github/*' | grep -v "GB-XXXX-XXXX"; then
+          # Blocks the family code, the old token, and any password / key / secret / token written into the code
+          # (e.g. password = "abc123..."). The plain word "password" is allowed: the login screen needs it.
+          if git grep -n -i -E "GB-[A-Z0-9]{4}-[A-Z0-9]{4}|5da7ccbb|(password|passwd|pwd|apikey|api_key|secret|token)['\"]?[[:space:]]*[:=][[:space:]]*['\"][^'\"[:space:]]{6,}" -- . ':!*.png' ':!SECURITY.md' ':!tests/*' ':!.github/*' | grep -v "GB-XXXX-XXXX"; then
             echo "::error::Possible secret found in the public code (see lines above)"; exit 1
           fi
           for f in index.html install.html; do

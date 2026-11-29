@@ -1,12 +1,12 @@
 # Gordon Bills — Security & Testing
 
-Last review: **November 19, 2026** · App version 15 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**, and to the **OWASP Mobile Application Security Verification Standard (MASVS v2)** with **MASTG** tests.
+Last review: **November 19, 2026** · App version 16 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**, and to the **OWASP Mobile Application Security Verification Standard (MASVS v2)** with **MASTG** tests.
 
 ## Results at a glance
 
 | Check | Result |
 |---|---|
-| Automated end-to-end tests (iPhone, Android, desktop) | **62 / 62 pass** |
+| Automated end-to-end tests (iPhone, Android, desktop) | **71 / 71 pass** |
 | Accessibility (axe-core, WCAG 2.1 AA) | **0 violations** on home, payment and install screens |
 | Lighthouse – app (mobile) | Performance **99** · Accessibility **100** · Best practices **96** |
 | Lighthouse – install page (mobile) | Performance **100** · Accessibility **100** · Best practices **96** |
@@ -54,6 +54,12 @@ Run the tests yourself: `node tests/run-tests.js` (needs Node and Playwright).
 - Optional **fingerprint / face unlock** per phone, using a passkey held by the phone's own screen lock (WebAuthn, platform authenticator, user verification required). After the first sign-in with the family code the app offers to turn it on; it then opens with a touch or glance and locks again after 5 minutes in the background (AC-11, IA-2).
 - This is a lock on the phone's copy of the app; the family code is still what the server checks for every read and save. Sign out removes it. Tested with a virtual authenticator.
 
+## Added November 29, 2026 (app version 16): username & password accounts
+
+- **Create your account** (needs the family code once), **Log in** with username + password, **Forgot username?** (emailed), **Forgot password?** (6-digit emailed code, 15 min, 5 tries, single use). Switched on by the server update in [`server/`](server/README.md); until then the family code sign-in is unchanged.
+- Passwords follow NIST SP 800-63B: at least 8 characters, no forced symbols, common passwords blocked, strength meter, show/hide, works with password managers. Stored only as salted PBKDF2-HMAC-SHA256 hashes; 5 wrong tries lock that account for 15 minutes and email its owner; forgot flows never reveal whether an account exists (IA-5, AC-7, OWASP MASVS-AUTH-1).
+- **Publish check updated (approved by Donn, Nov 29):** the secrets scan used to reject the word "password" anywhere, which a login screen can't avoid. It now rejects the family code, the old token, and any password / key / secret / token *written into the code* (e.g. `password = "…"`), so real leaks are still blocked.
+
 ## OWASP MASVS v2 checklist (app version 12)
 
 Gordon Bills is an installable web app (PWA), so the OWASP mobile checklist is applied the way OWASP's MASTG applies it to web-based mobile apps; items that only exist for native Android/iOS apps are marked N/A. ✅ meets · 🟡 partly meets (reason given) · ⏳ planned.
@@ -63,7 +69,7 @@ Gordon Bills is an installable web app (PWA), so the OWASP mobile checklist is a
 | **STORAGE-1** Sensitive data stored securely | Only the family code, the bill list cache and the person's name are kept on the phone (browser storage for this site only). No card numbers, bank logins or passwords are ever stored. The family code also sits in the app address so iPhone home-screen icons work | 🟡 code is stored unencrypted on the phone; protected by the fingerprint lock, log out and `no-referrer` |
 | **STORAGE-2** No sensitive data leaks | `Referrer-Policy: no-referrer`; no analytics, ads or trackers; service-worker cache holds the app shell only, never bill data; **Log out** wipes code, cached bills, name and fingerprint key (tested) | ✅ |
 | **CRYPTO-1/2** Strong, standard crypto & key management | No home-made crypto. Fingerprint/face unlock uses a passkey (WebAuthn, ES256/RS256) held in the phone's secure hardware; random values from `crypto.getRandomValues`; all traffic TLS (HTTPS only) | ✅ |
-| **AUTH-1** Secure authentication | Every read and save is checked on the server with the family code; 20 wrong codes in 15 min → 15-min lockout + email alert; code can be rotated | 🟡 one shared code for the household, not a separate login per person ⏳ (per-person accounts with reset by email are designed; need the Apps Script update) |
+| **AUTH-1** Secure authentication | Every read and save is checked on the server with the family code; 20 wrong codes in 15 min → 15-min lockout + email alert; code can be rotated | ✅ per-person username & password accounts (version 16, active once the server update is pasted); family code remains as a fallback |
 | **AUTH-2** Secure local (biometric) authentication | Fingerprint/face unlock with user verification **required**, device-bound (platform authenticator only), offered after a real code sign-in, removed on log out; app re-locks after 5 min in the background and on **Lock now** | 🟡 the unlock is checked on the phone (event-based), not by the server; server-verified passkeys come with per-person accounts ⏳ |
 | **AUTH-3** Extra checks for sensitive operations | Every payment, change and question emails both of us instantly, with the receipt link when attached | ✅ |
 | **NETWORK-1/2** Secure network traffic | HTTPS only (GitHub Pages + Google), `upgrade-insecure-requests`, CSP `connect-src` limited to Google Apps Script | ✅ (certificate pinning: N/A for web apps, handled by the browser) |
