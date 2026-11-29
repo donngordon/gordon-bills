@@ -1,12 +1,12 @@
 # Gordon Bills — Security & Testing
 
-Last review: **November 19, 2026** · App version 8 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**.
+Last review: **November 19, 2026** · App version 10 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**.
 
 ## Results at a glance
 
 | Check | Result |
 |---|---|
-| Automated end-to-end tests (iPhone, Android, desktop) | **44 / 44 pass** |
+| Automated end-to-end tests (iPhone, Android, desktop) | **53 / 53 pass** |
 | Accessibility (axe-core, WCAG 2.1 AA) | **0 violations** on home, payment and install screens |
 | Lighthouse – app (mobile) | Performance **99** · Accessibility **100** · Best practices **96** |
 | Lighthouse – install page (mobile) | Performance **100** · Accessibility **100** · Best practices **96** |
@@ -39,6 +39,14 @@ Run the tests yourself: `node tests/run-tests.js` (needs Node and Playwright).
 4. **Family code rotation**: run `rotateFamilyCode` if a phone is lost; a fresh download email goes out with the new code (IA-5).
 5. **Fewer emails**: quick back-to-back changes to the same bill are combined into one email.
 6. Every email links to the app install page; questions arrive as **"💬 Question · … · from …"**.
+
+## Added November 29, 2026 (app version 10): proof of payment
+
+- Receipts (photo, screenshot or PDF) are uploaded only after the family-code check, limited to image/PDF types and 15 MB, and stored privately in Google Drive › *Gordon Bills Receipts* (SC-28, AC-3, SI-10).
+- The amount is read with Google Drive OCR; the app fills it in but a person still taps **Save**, so a misread receipt is never saved or emailed on its own (SI-10).
+- Receipt links shown in the app must be `https://drive.google.com` / `docs.google.com` links; anything else is ignored (tested), and links open with `noopener noreferrer` (SI-15).
+- The receipt button only appears once the server confirms support, so the app never posts uploads to an older server (tested).
+- Server code and setup: [`server/`](server/README.md).
 
 ## Review cadence
 

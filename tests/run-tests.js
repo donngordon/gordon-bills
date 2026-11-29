@@ -44,6 +44,11 @@ function mockApi(page, state) {
     if (req.method() === 'POST') {
       const b = JSON.parse(req.postData()); state.posts.push(b);
       if (b.t !== CODE) return reply({ ok: false, error: 'That family code did not work.' });
+      if (b.api === 'evidence') {
+        state.uploads.push(b);
+        if (!b.data || !/^(image\/|application\/pdf)/.test(b.mime)) return reply({ ok: false, error: 'Only photos, screenshots or PDF files can be attached.' });
+        return reply({ ok: true, url: 'https://drive.google.com/file/d/TESTFILE123/view?usp=drivesdk', name: b.name, text: state.receiptText });
+      }
       const key = b.newBill ? b.month + '|' + b.newBill : b.key;
       let bill = state.D.bills.find(x => x.key === key);
       if (!bill) { bill = { key, bill: key.slice(8), mk: b.month }; state.D.bills.push(bill); }
@@ -53,6 +58,7 @@ function mockApi(page, state) {
       return reply({ ok: true, data: state.D, result: { key } });
     }
     const t = new URL(req.url()).searchParams.get('t');
+    if (new URL(req.url()).searchParams.get('api') === 'evidence-ping') { state.pings++; return reply(state.evidenceOn ? { ok: true, evidence: true } : { ok: true, data: state.D }); }
     if (t !== CODE) return reply({ ok: false, error: 'That family code did not work.' });
     return reply({ ok: true, data: state.D });
   });
@@ -69,7 +75,7 @@ async function run() {
   async function fresh(profile, opts = {}) {
     const ctx = await browser.newContext({ ...profile, serviceWorkers: opts.sw ? 'allow' : 'block' });
     const page = await ctx.newPage();
-    const state = { D: sampleData(), posts: [], quota: false, errors: [], csp: [] };
+    const state = { D: sampleData(), posts: [], uploads: [], quota: false, errors: [], csp: [], receiptText: '', evidenceOn: opts.evidenceOn !== false, pings: 0 };
     page.on('pageerror', e => state.errors.push(e.message));
     page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) state.csp.push(m.text()); });
     page.on('dialog', d => d.accept());
@@ -93,7 +99,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 9'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 10'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -112,6 +118,43 @@ async function run() {
       await p.click('.st[data-v="Paid"]'); await p.click('#saveBtn');
       check((await p.textContent('#payErr')).includes('Tap who paid'), 'payer validation missing');
     });
+    await test('Receipt: amount read automatically, bill marked Paid, proof saved', prof, async (p, s) => {
+      s.receiptText = 'PEPCO\nPayment Confirmation\nConfirmation #: PX48213\nAccount 1234-5678\nPrevious balance $500.00\nPayment amount\n$388.30\nPaid with Zelle on 11/19/2026';
+      await p.evaluate(() => localStorage.setItem('gb_me', 'Donn'));
+      await p.click('#openList .card[data-key="2026-11|Electric – Pepco"]');
+      await p.setInputFiles('#proofIn', path.join(ROOT, 'icons', 'icon-192.png'));
+      await p.waitForFunction(() => !document.getElementById('proofBox').classList.contains('busy'));
+      const up = s.uploads.at(-1); check(up && up.mime === 'image/jpeg' && up.key === '2026-11|Electric – Pepco' && up.data.length > 100, 'bad upload ' + JSON.stringify(up && { ...up, data: (up.data || '').length }));
+      check(await p.inputValue('#paidAmt') === '388.30', 'amount not filled: ' + await p.inputValue('#paidAmt'));
+      check(await p.locator('.st.on[data-v="Paid"]').count() === 1, 'status not set to Paid');
+      check(await p.inputValue('#conf') === 'PX48213', 'confirmation # not filled');
+      check((await p.textContent('#proofS')).includes('$388.30'), 'no found-amount message');
+      await p.click('#saveBtn'); await p.waitForTimeout(400);
+      const b = s.posts.filter(x => x.api === 'save').at(-1);
+      check(b && b.status === 'Paid' && b.paidAmt === '388.30' && b.paidBy === 'Donn' && b.method === 'Zelle', 'bad save ' + JSON.stringify(b));
+      check(b.evidence.includes('TESTFILE123') && /📎 Receipt · Donn · .+ — https:\/\/drive\.google\.com\//.test(b.notes), 'proof not saved on the bill: ' + b.notes);
+      check((await p.textContent('#doneP')).includes('Receipt attached'), 'confirmation does not mention the receipt');
+      await p.waitForTimeout(2500); if (await p.isVisible('.tabs3')) await p.click('.tabs3 [data-col="colPaid"]'); await p.click('#paidList .card[data-key="2026-11|Electric – Pepco"]');
+      check((await p.textContent('#proofs')).includes('Receipt from Donn'), 'saved receipt not listed on the bill');
+      check(await p.getAttribute('#proofs a', 'href') === 'https://drive.google.com/file/d/TESTFILE123/view?usp=drivesdk', 'receipt link wrong');
+    });
+    await test('Receipt: smaller amount becomes a partial payment; bad links never shown', prof, async (p, s) => {
+      s.receiptText = 'Washington Gas\nAmount due $286.79\nYou paid $100.00\nRef: WG77120';
+      s.D.bills[1].notes = '📎 Receipt · X · Nov 1 — javascript:alert(1)';
+      await p.click('#openList .card[data-key="2026-11|Gas"]');
+      check(await p.locator('#proofs a').count() === 0, 'unsafe receipt link rendered');
+      await p.setInputFiles('#proofIn', { name: 'receipt.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
+      await p.waitForFunction(() => !document.getElementById('proofBox').classList.contains('busy'));
+      check(s.uploads.at(-1).mime === 'application/pdf', 'pdf not uploaded as pdf');
+      check(await p.inputValue('#paidAmt') === '100.00', 'amount not filled: ' + await p.inputValue('#paidAmt'));
+      check(await p.locator('.st.on[data-v="Partial"]').count() === 1, 'status not set to Partial');
+      check((await p.textContent('#hint')).includes('$186.79'), 'remaining balance not shown');
+    });
+    await test('Receipt button stays hidden until the server supports it', prof, async (p, s) => {
+      await p.click('#openList .card >> nth=0');
+      check(s.pings > 0, 'server was never asked'); check(!(await p.isVisible('#proofSec')), 'receipt button shown on an old server');
+      check(!s.posts.some(x => x.api === 'evidence'), 'evidence was posted to an old server');
+    }, { evidenceOn: false });
     await test('Full payment saves and confirms', prof, async (p, s) => {
       await p.click('#openList .card[data-key="2026-11|Electric – Pepco"]'); await p.click('.person[data-v="Ashley"]'); await p.click('#quick .chip'); await p.click('.chip.small[data-v="Zelle"]');
       await p.click('#saveBtn'); await p.waitForTimeout(400);

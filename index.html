@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Hz3QvQtBAM9oHFgQqIU20K6dGFEe/r9E5N5FCech+7c='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AfZxUnE/Kxx5z9N/MYj5VbqnbXF3efKzPc9/gLwXQL4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -168,6 +168,20 @@
   @keyframes drop{from{transform:translate(-50%,-30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 
   /* Questions & comments */
+  /* Proof of payment */
+  .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+  .proofbtn{display:flex;align-items:center;gap:13px;background:#fff;border:1.5px dashed var(--gold);border-radius:18px;padding:14px 16px;cursor:pointer}
+  .proofbtn:focus-within{border-style:solid}
+  .proofbtn .ic{flex:none;width:42px;height:42px;border-radius:12px;background:var(--champ);display:flex;align-items:center;justify-content:center;font-size:20px}
+  .proofbtn b{display:block;font-family:var(--serif);font-size:17px;color:var(--ink);font-weight:600}
+  .proofbtn small{display:block;font-size:13px;color:var(--muted);margin-top:2px;line-height:1.35}
+  .proofbtn.busy .ic{animation:spin 1.2s linear infinite}
+  .proofbtn.good{border-style:solid;border-color:#2F6B4F;background:#F3F8F5}
+  .proofbtn.good small{color:#2F6B4F;font-weight:700}
+  .proofbtn.bad small{color:#8C2F39}
+  .proofs{margin-top:8px;font-size:13px;color:var(--muted)}
+  .proofs a{color:var(--goldDeep);font-weight:700}
+  .proofs div{padding:4px 2px}
   .conv{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px}
   .conv .ch{display:flex;justify-content:space-between;align-items:center}
   .conv .ch b{font-family:var(--serif);font-size:17px;color:var(--ink);font-weight:600}
@@ -330,7 +344,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 9<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Sign out of this phone</a></div>
+    <div class="ver">GORDON BILLS · VERSION 10<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Sign out of this phone</a></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -353,6 +367,11 @@
       <div class="f hide" id="otherBox"><label>Bill name</label><input id="newBill" placeholder="e.g. Internet, Phone, Car insurance"></div>
       <div class="lab">Which month?</div><div class="scroll" id="monthChips"></div>
     </div>
+
+    <div id="proofSec" class="hide"><div class="lab">Proof of payment</div>
+    <label class="proofbtn" id="proofBox"><span class="ic" aria-hidden="true">📎</span><span><b id="proofT">Add receipt or screenshot</b><small id="proofS">Photo, screenshot or PDF — the amount is read and filled in for you</small></span>
+      <input id="proofIn" class="vh" type="file" accept="image/*,application/pdf"></label>
+    <div class="proofs" id="proofs"></div></div>
 
     <div class="lab">Who paid?</div>
     <div class="people" id="people"></div>
@@ -392,7 +411,7 @@
   var KEY = 'gb_code', CACHE = 'gb_data';
   var ICON = {'Unpaid':'⏳','Paid':'✅','Partial':'🟠','Past due':'🔴','Carried over':'↪️'};
   var COLOR = {'Unpaid':['#F7EEDB','#8A5F0E'],'Paid':['#E4EFE8','#2F6B4F'],'Partial':['#F6E6DA','#A4572B'],'Past due':['#F5E1E3','#8C2F39'],'Carried over':['#ECEDEF','#5B6472']};
-  var D = null, code = '', cur = null, other = false, status = '', method = '', payer = '';
+  var D = null, code = '', cur = null, other = false, status = '', method = '', payer = '', proof = null, proofBusy = false, proofOn = false;
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function money(n){ return n ? '$' + Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—'; }
@@ -417,10 +436,11 @@
 
   /* ---------- API ---------- */
   function api(params){
-    var opts = params.api === 'save'
+    var post = params.api === 'save' || params.api === 'evidence';
+    var opts = post
       ? { method:'POST', body: JSON.stringify(params), credentials:'omit', redirect:'follow' }
       : { credentials:'omit', redirect:'follow' };
-    var url = params.api === 'save' ? API : API + '?api=bills&t=' + encodeURIComponent(params.t);
+    var url = post ? API : API + '?api=bills&t=' + encodeURIComponent(params.t);
     return fetch(url, opts).then(function(r){ return r.json(); });
   }
   function refresh(quiet){
@@ -428,7 +448,7 @@
     return api({ api:'bills', t:code }).then(function(j){
       $('refresh').classList.remove('spin');
       if (!j.ok) { store(KEY, null); store(CACHE, null); gate(j.error); return; }
-      D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); if (!quiet) show('home');
+      D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); if (!quiet) show('home');
     }).catch(function(){ $('refresh').classList.remove('spin'); toast('No connection — try again in a moment'); });
   }
 
@@ -463,7 +483,7 @@
     api({ api:'bills', t:c }).then(function(j){
       $('codeGo').disabled = false; $('codeGo').textContent = 'Open our bills';
       if (!j.ok) { $('codeErr').textContent = j.error || 'That code did not work.'; return; }
-      code = c; store(KEY, c); keepCodeInUrl(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); show('home');
+      code = c; store(KEY, c); keepCodeInUrl(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); show('home');
     }).catch(function(){ $('codeGo').disabled = false; $('codeGo').textContent = 'Open our bills'; $('codeErr').textContent = 'No connection — try again.'; });
   };
 
@@ -557,7 +577,7 @@
     $('pb').innerHTML = b && b.status ? '<span class="pill" style="margin-top:10px;background:' + col(b.status)[0] + ';color:' + col(b.status)[1] + '">' + b.status.toUpperCase() + '</span>' : '';
     $('amount').value = (b && b.amount) || ''; $('due').value = (b && b.dueIso) || '';
     $('paidAmt').value = ''; $('paidDate').value = ''; $('conf').value = (b && b.conf) || ''; $('notes').value = (b && b.notes) || '';
-    setPayer(''); setMethod((b && b.method) || ''); setStatus(''); renderQuick(b); renderPickers(); renderConv(b);
+    setPayer(''); setMethod((b && b.method) || ''); setStatus(''); renderQuick(b); renderPickers(); renderConv(b); resetProof(); renderProofs(b); $('proofSec').classList.toggle('hide', !proofOn);
   }
   function renderQuick(b){
     var q = $('quick'); q.innerHTML = '';
@@ -613,6 +633,9 @@
       status: status, paidBy: payer, method: method, amount: $('amount').value, due: $('due').value,
       paidAmt: total ? total.toFixed(2) : (b && b.paidAmt ? String(b.paidAmt) : ''), paidDate: $('paidDate').value || (total ? today() : ''),
       conf: $('conf').value, notes: $('notes').value };
+    if (proofBusy) { err.textContent = 'One moment — still reading your receipt.'; return; }
+    if (proof) { body.evidence = proof.url; body.evidenceName = proof.name;
+      body.notes = ((body.notes || '').replace(/\s+$/, '') + '\n📎 Receipt · ' + (payer || load('gb_me') || 'Added') + ' · ' + stamp() + ' — ' + proof.url).replace(/^\n/, ''); }
     $('saveBtn').disabled = true; $('saveBtn').textContent = 'Saving…';
     api(body).then(function(j){
       $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save & send confirmation';
@@ -621,10 +644,83 @@
       D = j.data; store(CACHE, JSON.stringify(D));
       var nb = find(j.result.key) || {}, t = info(nb.bill || cur.bill);
       $('doneT').textContent = nb.status === 'Paid' ? 'Payment confirmed' : nb.status === 'Partial' ? 'Partial payment saved' : 'Saved';
-      $('doneP').textContent = (payer && paid ? payer + ' paid ' + money(paid) + ' · ' + t.short + '. ' : t.short + ' is now ' + (nb.status || 'updated') + '. ') + 'A confirmation email is on its way to both of us.';
+      $('doneP').textContent = (payer && paid ? payer + ' paid ' + money(paid) + ' · ' + t.short + '. ' : t.short + ' is now ' + (nb.status || 'updated') + '. ') + (proof ? 'Receipt attached. ' : '') + 'A confirmation email is on its way to both of us.';
       $('done').classList.remove('hide');
       setTimeout(function(){ $('done').classList.add('hide'); if (history.state && history.state.gb === 'pay') history.back(); else goHome(); }, 2200);
     }).catch(function(){ $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save & send confirmation'; err.textContent = 'No connection — nothing was saved. Try again.'; });
+  };
+
+  /* ---------- Proof of payment: attach a receipt, read the amount, fill in the payment ---------- */
+  var DRIVE = /^https:\/\/(drive|docs)\.google\.com\/[\w\-\/?=&.%]+$/;
+  /* Only offer receipts once the server says it can store them (older server = feature stays hidden, nothing breaks) */
+  function checkProof(){
+    if (proofOn || !code) return;
+    fetch(API + '?api=evidence-ping&t=' + encodeURIComponent(code), { credentials:'omit', redirect:'follow' }).then(function(r){ return r.json(); })
+      .then(function(j){ proofOn = !!(j && j.evidence === true); if (proofOn && cur) $('proofSec').classList.remove('hide'); }).catch(function(){});
+  }
+  function proofUi(state, title, sub){ var box = $('proofBox'); box.className = 'proofbtn' + (state ? ' ' + state : '');
+    $('proofT').textContent = title; $('proofS').textContent = sub; }
+  function resetProof(){ proof = null; proofBusy = false; $('proofIn').value = '';
+    proofUi('', 'Add receipt or screenshot', 'Photo, screenshot or PDF — the amount is read and filled in for you'); }
+  function proofLines(b){ return ((b && b.notes) || '').split(/\n/).map(function(l){ var m = l.match(/^📎\s*Receipt\s·\s(.+?)\s·\s(.+?)\s—\s(\S+)\s*$/); return m && DRIVE.test(m[3]) ? { who:m[1], when:m[2], url:m[3] } : null; }).filter(Boolean); }
+  function renderProofs(b){ var el = $('proofs'), list = other ? [] : proofLines(b);
+    el.innerHTML = list.map(function(p){ return '<div>📎 Receipt from ' + esc(p.who) + ' · ' + esc(p.when) + ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">View</a></div>'; }).join(''); }
+  /* Pick the payment amount out of the receipt text */
+  function findAmount(text, b){
+    var lines = String(text || '').split(/\r?\n/), best = null, target = b ? owe(b) : 0, full = b ? (b.amount || 0) : 0;
+    lines.forEach(function(l, i){
+      var re = /(\$\s?)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{2})?(?![\d,])/g, m, ctx = (lines[i-1] || '') + ' ' + l;
+      while ((m = re.exec(l))) {
+        if (!m[1] && !m[3]) continue;                                   // needs a $ or cents to look like money
+        if (/\d[\/\-]$/.test(l.slice(0, m.index))) continue;           // part of a date
+        var v = Number(m[2].replace(/,/g, '') + (m[3] || '')); if (!(v > 0) || v > 100000) continue;
+        var sc = m[1] ? 2 : 0;
+        if (/(paid|payment|total|sent|charged|debited|amount)/i.test(ctx)) sc += 3;
+        if (/(amount paid|payment amount|total paid|you paid|you sent|paid amount|payment of)/i.test(ctx)) sc += 3;
+        if (/(due|balance|previous|minimum|remaining|fee|tax|subtotal|credit limit|available|statement)/i.test(l) && !/paid|payment|sent/i.test(l)) sc -= 4;
+        if (target && Math.abs(v - target) < 0.005) sc += 2; else if (full && Math.abs(v - full) < 0.005) sc += 1;
+        if (!best || sc > best.s || (sc === best.s && v > best.v)) best = { v:v, s:sc };
+      }
+    });
+    return best && best.s > 0 ? best.v : 0;
+  }
+  function findConf(text){ var re = /(?:confirmation|conf\.?|reference|ref\.?|transaction|trans\.?)[ \t]*(?:#|no\.?|number|id|code)?[ \t]*[:#]?[ \t]*([A-Z0-9][A-Z0-9\-]{4,24})/gi, m;
+    while ((m = re.exec(String(text || '')))) if (/\d/.test(m[1])) return m[1];
+    return ''; }
+  function findMethod(text){ var t = String(text || ''), map = [[/zelle/i,'Zelle'],[/autopay|auto-pay|automatic payment/i,'AutoPay'],[/venmo/i,'Venmo'],[/cash app|cashapp/i,'Cash App'],[/check\s*(no|#)/i,'Check']];
+    for (var i = 0; i < map.length; i++) if (map[i][0].test(t) && D.methods.indexOf(map[i][1]) >= 0) return map[i][1];
+    return ''; }
+  function readFile(file){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(String(r.result)); }; r.onerror = no; r.readAsDataURL(file); }); }
+  function shrink(dataUrl){ return new Promise(function(ok){ var img = new Image();     // smaller upload, still sharp enough to read
+    img.onload = function(){ try { var k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/jpeg', 0.85)); } catch (e) { ok(dataUrl); } };
+    img.onerror = function(){ ok(dataUrl); }; img.src = dataUrl; }); }
+  $('proofIn').onchange = function(){
+    var file = this.files && this.files[0]; if (!file) return;
+    var isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name), isImg = /^image\//.test(file.type);
+    if (!isPdf && !isImg) { proofUi('bad', 'Add receipt or screenshot', 'Please choose a photo, screenshot or PDF.'); return; }
+    if (file.size > 15 * 1024 * 1024) { proofUi('bad', 'Add receipt or screenshot', 'That file is too big — please use one under 15 MB.'); return; }
+    var b = other ? null : find(cur.key), bill = other ? $('newBill').value.trim() : cur.bill;
+    proof = null; proofBusy = true; $('payErr').textContent = '';
+    proofUi('busy', 'Reading your receipt…', file.name);
+    readFile(file).then(function(u){ return isImg ? shrink(u) : u; }).then(function(u){
+      var mime = isPdf ? 'application/pdf' : u.slice(5, u.indexOf(';'));
+      var name = file.name.replace(/\.[^.]+$/, '') + (isPdf ? '.pdf' : mime === 'image/jpeg' ? '.jpg' : '.' + mime.split('/')[1]);
+      return api({ api:'evidence', t:code, key:cur.key, month:cur.mk, bill:bill, name:name, mime:mime, data:u.slice(u.indexOf(',') + 1) });
+    }).then(function(j){
+      proofBusy = false;
+      if (!j || !j.ok || !DRIVE.test(String(j.url || ''))) { proofUi('bad', 'Receipt not attached', (j && j.error) || 'Could not save the receipt. You can still record the payment.'); $('proofIn').value = ''; return; }
+      proof = { url: j.url, name: j.name || file.name };
+      var amt = findAmount(j.text, b), conf = findConf(j.text), meth = findMethod(j.text);
+      if (!payer && D.people.indexOf(load('gb_me') || '') >= 0) setPayer(load('gb_me'));
+      if (conf && !$('conf').value) $('conf').value = conf;
+      if (meth && !method) setMethod(meth);
+      if (amt) { $('paidAmt').value = amt.toFixed(2); onAmt();
+        proofUi('good', proof.name, 'Found ' + money(amt) + ' — filled in below' + (status ? ' · ' + status : '') + '. Check it, then Save.'); }
+      else { $('paidAmt').focus(); proofUi('good', proof.name, 'Attached ✓ — no amount found on it, so please type it below.'); }
+    }).catch(function(){ proofBusy = false; $('proofIn').value = ''; proofUi('bad', 'Receipt not attached', 'No connection — try again. You can still record the payment.'); });
   };
 
   /* ---------- Google's daily email limit ---------- */

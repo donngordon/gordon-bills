@@ -1,6 +1,6 @@
 # Runs on every push to main (from a phone, the laptop or Claude).
 # 1) Updates the security fingerprint (CSP script hashes) automatically.
-# 2) Runs security checks and all 44 end-to-end tests.
+# 2) Runs security checks and all end-to-end tests.
 # 3) Publishes to the live app ONLY if everything passes. A failure emails the repo owner and the live app stays as it was.
 name: Check & publish Gordon Bills
 
