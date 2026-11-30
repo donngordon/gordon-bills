@@ -113,7 +113,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 18'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 19'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -279,6 +279,10 @@ async function run() {
       if (await p.isVisible('#whoSheet')) { await p.click('#whoBtns button:has-text("Donn")'); await p.waitForTimeout(400); }
       check(await p.isVisible('#bioSheet') && (await p.textContent('#bioOn')) === 'Approve', 'approval not offered after first log-in');
     });
+    await test('Fingerprint button also on the username & password screen', prof, async p => {
+      await p.evaluate(() => { localStorage.setItem('gb_feat_acct', '1'); sessionStorage.removeItem('gb_unlocked'); }); await p.reload(); await p.waitForTimeout(800);
+      check(await p.isVisible('#userForm') && await p.isVisible('#bioSmall2'), 'no fingerprint on the username screen');
+    }, { accounts: true });
     await test('Account button: choose who I am, lock now, log out', prof, async p => {
       const cdp = await p.context().newCDPSession(p); await cdp.send('WebAuthn.enable');
       await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true } });
