@@ -8,8 +8,8 @@ The app already has these features. They stay hidden until the Apps Script servi
 ## Steps (about 5 minutes, on a computer)
 
 1. Open the bill tracker Google Sheet, then **Extensions › Apps Script**.
-2. Click **+ › Script**, name it `Accounts`, and paste in everything from [`Accounts.gs`](Accounts.gs).
-3. Click **+ › Script** again, name it `Evidence`, and paste in everything from [`Evidence.gs`](Evidence.gs).
+2. Click **+ › Script**, name it `Extras`, and paste in everything from [`Extras.gs`](Extras.gs) (accounts + receipts in one file).
+3. (Nothing to do here — `Accounts.gs` and `Evidence.gs` are the same code split in two, kept for reference.)
 4. On the left, **Services (+) › Drive API › Add**.
 5. In the file that has `function doGet(e)`, make this the **first line inside** `doGet`:
    ```js
