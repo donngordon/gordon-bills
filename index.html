@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-E2/7Vl2GY/agSy3+TlmPE1hbYBpxHiIc4IJrY9awJJg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YxIMGB/89LNrtyooCI//M4m9DC470nY7atDom061X/o='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -243,6 +243,8 @@
   .fpbtn:active{transform:scale(.94)}
   .fpbtn svg,.fpbig svg{width:28px;height:28px;stroke:var(--goldDeep);fill:none;stroke-width:1.6;stroke-linecap:round}
   .fpbtn.ready{border-color:var(--gold);background:linear-gradient(180deg,#fff,#FBF4E6)}
+  .fpbtn,.fpbig{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  .fpbtn.holding,.fpbig.holding{transform:scale(.9);box-shadow:0 0 0 6px rgba(184,151,90,.25);transition:transform .5s,box-shadow .5s}
   .or{color:var(--muted);font-size:13px}
   .biohint{flex:1;background:#F3EDE2;border-radius:14px;padding:10px 13px;font-size:12.5px;color:#6E6658;line-height:1.4}
   .login{display:block;width:100%;margin-top:18px;padding:17px;border:0;border-radius:16px;background:linear-gradient(180deg,#1B2A42,var(--ink));color:#fff;font-size:16px;font-weight:700;letter-spacing:.5px;cursor:pointer;box-shadow:0 10px 24px rgba(14,26,43,.28),inset 0 -2px 0 rgba(184,151,90,.55);transition:transform .15s}
@@ -367,7 +369,7 @@
       <div class="biorow">
         <button class="fpbtn" id="bioSmall" type="button" aria-label="Unlock with fingerprint or face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/><path d="M3.6 9.6A8.6 8.6 0 0 1 12 2.6c1.6 0 3.2.4 4.5 1.2"/><path d="M8.3 18.6c.7-1.4 1.1-3.1 1.1-5"/></svg></button>
         <span class="or">or</span>
-        <div class="biohint" id="bioHint">Use your fingerprint, face or screen lock — you can turn it on after you sign in.</div>
+        <div class="biohint" id="bioHint">Tap the fingerprint to turn it on, or hold it down to approve it.</div>
       </div>
       <button class="linkbtn forgot" id="forgotBtn" type="button" aria-expanded="false">Forgot the family code?</button>
       <div class="forgotbox hide" id="forgotBox">
@@ -483,8 +485,8 @@
 <div class="sheet hide" id="bioSheet">
   <div class="scard biosc">
     <div class="fpbig static"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/><path d="M3.6 9.6A8.6 8.6 0 0 1 12 2.6c1.6 0 3.2.4 4.5 1.2"/><path d="M8.3 18.6c.7-1.4 1.1-3.1 1.1-5"/></svg></div>
-    <h3>Open with your fingerprint or face?</h3>
-    <div class="sub">Next time, Gordon Bills opens with a touch or a glance instead of the family code. It works only on this phone.</div>
+    <h3 id="bioSheetT">Open with your fingerprint or face?</h3>
+    <div class="sub" id="bioSheetS">Next time, Gordon Bills opens with a touch or a glance instead of the family code. It works only on this phone.</div>
     <button class="login" id="bioOn" type="button">Turn on</button>
     <button class="linkbtn" id="bioLater" type="button">Not now</button>
   </div>
@@ -547,7 +549,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 17<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
+    <div class="ver">GORDON BILLS · VERSION 18<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -774,8 +776,9 @@
   function bioLabel(){ bioAvail().then(function(ok){ var el = $('bioToggle'); if (!el) return; el.parentNode.classList.toggle('hide', !ok);
       el.textContent = load(BIO) ? 'Fingerprint unlock: On' : 'Turn on fingerprint unlock'; });
     bioAvail().then(function(ok){ $('bioSmall').classList.toggle('ready', ok);
-      $('bioHint').textContent = ok ? 'Use your fingerprint, face or screen lock — turn it on after you sign in.' : 'Sign in with the family code from the Gordon Bills email.'; }); }
-  function offerBio(){ if (load(BIO) || load('gb_bio_no')) return;
+      $('bioHint').textContent = !ok ? 'Sign in with the family code from the Gordon Bills email.' : load(BIO) ? 'Tap the fingerprint to unlock.' : 'Tap the fingerprint to turn it on, or hold it down to approve it.'; }); }
+  function offerBio(){ if (load('gb_bio_want')) { store('gb_bio_want', null); store('gb_bio_no', null); if (!load(BIO)) { bioAsk(true); return; } }
+    if (load(BIO) || load('gb_bio_no')) return;
     bioAvail().then(function(ok){ if (ok) setTimeout(function(){ $('bioSheet').classList.remove('hide'); }, 700); }); }
   function bioEnroll(){
     var who = load('gb_me') || 'Gordon family';
@@ -785,8 +788,22 @@
       .then(function(c){ store(BIO, b64u(c.rawId)); store('gb_bio_no', null); bioLabel(); toast('Fingerprint unlock is on ✓'); return true; })
       .catch(function(){ toast('Fingerprint unlock was not turned on'); return false; });
   }
-  $('bioOn').onclick = function(){ $('bioSheet').classList.add('hide'); bioEnroll(); };
-  $('bioLater').onclick = function(){ $('bioSheet').classList.add('hide'); store('gb_bio_no', '1'); bioLabel(); };
+  /* Approval sheet: shown after sign-in, or when the fingerprint button is held down */
+  var bioThen = null;
+  function bioAsk(approve, then){
+    bioThen = then || null;
+    $('bioSheetT').textContent = approve ? 'Approve to use your fingerprint?' : 'Open with your fingerprint or face?';
+    $('bioSheetS').textContent = approve ? 'Approve, then touch the sensor (or look at the phone). After that Gordon Bills opens with your fingerprint or face — only on this phone.'
+      : 'Next time, Gordon Bills opens with a touch or a glance instead of the family code. It works only on this phone.';
+    $('bioOn').textContent = approve ? 'Approve' : 'Turn on';
+    $('bioSheet').classList.remove('hide');
+  }
+  /* Turn fingerprint on right now; if the app was locked with a saved code, it opens straight away */
+  function bioActivate(){
+    return bioEnroll().then(function(ok){ if (ok && locked && code) { locked = false; sess(true); store('gb_bio_fail', null); startApp(); } return ok; });
+  }
+  $('bioOn').onclick = function(){ $('bioSheet').classList.add('hide'); var t = bioThen; bioThen = null; (t || bioEnroll)(); };
+  $('bioLater').onclick = function(){ $('bioSheet').classList.add('hide'); bioThen = null; store('gb_bio_no', '1'); bioLabel(); };
   $('bioSheet').onclick = function(e){ if (e.target === this) $('bioLater').click(); };
   function showLock(auto){
     locked = true; sess(false); show('gate'); $('signIn').classList.add('hide'); $('unlock').classList.remove('hide');
@@ -813,7 +830,7 @@
         if (quiet) { $('bioMsg').textContent = 'Tap to unlock with fingerprint or face'; return; }
         $('bioMsg').textContent = 'That didn’t work — tap to try again, or use the family code.'; });
   }
-  $('bioGo').onclick = function(){ bioUnlock(false); };
+  pressable($('bioGo'), function(){ bioUnlock(false); }, function(){ bioUnlock(false); });
   /* ---------- Account sheet: who I am, lock now, fingerprint, log out ---------- */
   function renderAcct(){
     var me = load('gb_me') || '', on = !!load(BIO);
@@ -848,10 +865,34 @@
   $('acctOut').onclick = function(){ $('acctSheet').classList.add('hide'); $('signOut').click(); };
   $('forgotBtn').onclick = function(){ var o = $('forgotBox').classList.toggle('hide'); this.setAttribute('aria-expanded', String(!o)); };
   $('useCode').onclick = function(){ gate(); (ACC ? $('userIn') : $('codeIn')).focus(); };
-  $('bioSmall').onclick = function(){
+  /* Fingerprint button: tap = use it (turns it on if it isn't yet); hold = "Approve to use your fingerprint?" */
+  function bioTap(){
     if (load(BIO) && code) { showLock(); bioUnlock(false); return; }
-    bioAvail().then(function(ok){ $('codeErr').textContent = ok ? 'Log in with the family code once — then you can turn on fingerprint or face unlock.' : 'This phone doesn’t offer fingerprint or face unlock here — use the family code.'; });
-  };
+    bioAvail().then(function(ok){
+      if (!ok) { $('codeErr').textContent = 'This phone doesn’t offer fingerprint or face unlock here — use the family code.'; return; }
+      if (code) { bioActivate(); return; }                     // signed in on this phone before: turn it on now
+      store('gb_bio_want', '1');                               // first time on this phone: turn it on right after logging in
+      $('codeErr').textContent = 'Log in once with the family code — then approve your fingerprint and it’s on.';
+    });
+  }
+  function bioHold(){
+    bioAvail().then(function(ok){
+      if (!ok) { $('codeErr').textContent = 'This phone doesn’t offer fingerprint or face unlock here — use the family code.'; return; }
+      if (load(BIO) && code) { showLock(); bioUnlock(false); return; }
+      if (!code) { store('gb_bio_want', '1'); $('codeErr').textContent = 'Log in once with the family code — then approve your fingerprint and it’s on.'; return; }
+      bioAsk(true, bioActivate);
+    });
+  }
+  function pressable(el, tap, hold){
+    var t = null, held = false;
+    function down(e){ if (e.button) return; held = false; el.classList.add('holding'); clearTimeout(t);
+      t = setTimeout(function(){ held = true; el.classList.remove('holding'); if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) {} hold(); }, 600); }
+    function up(){ clearTimeout(t); el.classList.remove('holding'); }
+    el.addEventListener('pointerdown', down); ['pointerup','pointerleave','pointercancel'].forEach(function(n){ el.addEventListener(n, up); });
+    el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    el.onclick = function(e){ if (held) { held = false; e.preventDefault(); return; } tap(); };
+  }
+  pressable($('bioSmall'), bioTap, bioHold);
   document.addEventListener('visibilitychange', function(){   // lock again after 5 minutes away
     if (document.hidden) { hiddenAt = Date.now(); if (code) document.body.classList.add('veiled'); return; }
     document.body.classList.remove('veiled');

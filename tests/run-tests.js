@@ -113,7 +113,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 17'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 18'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -252,6 +252,32 @@ async function run() {
       check((await p.evaluate(() => localStorage.getItem('gb_bio'))) !== 'AAAAAAAAAAAAAAAAAAAAAA', 'fingerprint not set up fresh');
       await p.click('#signOut'); await p.waitForTimeout(200);
       check(!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'sign out did not remove fingerprint unlock');
+    });
+    await test('Fingerprint button: tap turns it on and opens; hold asks "Approve to use your fingerprint?"', prof, async p => {
+      const cdp = await p.context().newCDPSession(p); await cdp.send('WebAuthn.enable');
+      await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true } });
+      await p.goto(p.url().replace('127.0.0.1', 'localhost')); await p.waitForTimeout(500);
+      // saved code, fingerprint never turned on, app asks to log in again
+      await p.evaluate(() => { localStorage.setItem('gb_bio_no', '1'); sessionStorage.removeItem('gb_unlocked'); }); await p.reload(); await p.waitForTimeout(800);
+      check(await p.isVisible('#signIn') && !(await p.isVisible('#home')), 'app not asking to log in');
+      await p.click('#bioSmall'); await p.waitForTimeout(800);
+      check(!!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'tap did not turn fingerprint on');
+      check(await p.isVisible('#home'), 'tap did not open the app');
+      // hold: approval prompt, then Approve turns it on and opens
+      await p.evaluate(() => { localStorage.removeItem('gb_bio'); sessionStorage.removeItem('gb_unlocked'); }); await p.reload(); await p.waitForTimeout(800);
+      const b = await p.$('#bioSmall'); const box = await b.boundingBox();
+      await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.mouse.down(); await p.waitForTimeout(900); await p.mouse.up(); await p.waitForTimeout(300);
+      check(await p.isVisible('#bioSheet') && (await p.textContent('#bioSheetT')) === 'Approve to use your fingerprint?', 'hold did not ask for approval');
+      check(!(await p.evaluate(() => localStorage.getItem('gb_bio'))), 'hold turned it on without approval');
+      await p.click('#bioOn'); await p.waitForTimeout(800);
+      check(!!(await p.evaluate(() => localStorage.getItem('gb_bio'))) && await p.isVisible('#home'), 'Approve did not turn fingerprint on and open');
+      // brand-new phone (no code yet): tap remembers, and approval shows right after logging in
+      await p.click('#signOut'); await p.waitForTimeout(200);
+      await p.click('#bioSmall'); await p.waitForTimeout(300);
+      check((await p.textContent('#codeErr')).includes('Log in once'), 'no guidance on a new phone');
+      await p.fill('#codeIn', 'gb-test-0001'); await p.click('#codeGo'); await p.waitForTimeout(1200);
+      if (await p.isVisible('#whoSheet')) { await p.click('#whoBtns button:has-text("Donn")'); await p.waitForTimeout(400); }
+      check(await p.isVisible('#bioSheet') && (await p.textContent('#bioOn')) === 'Approve', 'approval not offered after first log-in');
     });
     await test('Account button: choose who I am, lock now, log out', prof, async p => {
       const cdp = await p.context().newCDPSession(p); await cdp.send('WebAuthn.enable');
