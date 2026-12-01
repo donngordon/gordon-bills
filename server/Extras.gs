@@ -48,7 +48,15 @@ function gbGet_(e) {
   if (e.parameters) { var nps = {}; for (var k2 in e.parameters) nps[k2] = e.parameters[k2]; nps.t = [code]; e.parameters = nps; }
   if (e.queryString) e.queryString = String(e.queryString).replace(/(^|&)t=[^&]*/, '$1t=' + encodeURIComponent(code));
   if (!e.parameter || e.parameter.t !== code) return gbJson_({ ok: false, error: 'Something went wrong — please try again.' });
-  return null;
+  return gbScrub_(doGet(e), code);                           // run your doGet, then take the family code out of the reply
+}
+
+/* Replies to a phone that logged in with a token never contain the family code */
+function gbScrub_(out, code) {
+  var txt; try { txt = out.getContent(); } catch (x) { return out; }
+  var o; try { o = JSON.parse(txt); } catch (x) { return out; }
+  (function strip(v) { if (v && typeof v === 'object') for (var k in v) { if (k === 'familyCode' || k === 'code' && v[k] === code) delete v[k]; else strip(v[k]); } })(o);
+  return ContentService.createTextOutput(JSON.stringify(o).split(code).join('')).setMimeType(ContentService.MimeType.JSON);
 }
 
 function gbRoute_(e) {
@@ -61,6 +69,7 @@ function gbRoute_(e) {
     var body = JSON.stringify(b), pd = e.postData;
     e.postData = { contents: body, length: body.length, type: pd.type, name: pd.name };
     if (e.postData.contents !== body) return gbJson_({ ok: false, error: 'Something went wrong — please try again.' });
+    if (b.api !== 'evidence') return gbScrub_(doPost(e), code);   // saves: run your doPost, then take the family code out of the reply
   }
   var routes = {
     'evidence':          function (b) { return gbCodeOk_(b.t) ? handleEvidence_(b) : { ok: false, error: 'That family code did not work.' }; },
