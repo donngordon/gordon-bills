@@ -48,7 +48,8 @@ function mockApi(page, state) {
         if (b.api === 'acct-create') { if (b.t !== CODE) return reply({ ok: false, error: 'That family code did not work.' });
           if (U[b.username]) return reply({ ok: false, error: 'That username is taken — try another.' });
           U[b.username] = { name: b.name, email: b.email, pw: b.password }; return sess(b.username); }
-        if (b.api === 'acct-login') { const a = U[String(b.username).toLowerCase()]; return a && a.pw === b.password ? sess(String(b.username).toLowerCase()) : reply({ ok: false, error: 'That username or password isn’t right.' }); }
+        if (b.api === 'acct-login' && state.hangLogin) return;   // server never answers
+        if (b.api === 'acct-login') { const id = String(b.username).toLowerCase(); if (!U[id]) { const k = Object.keys(U).find(k => U[k].email === id); if (k) b.username = k; } const a = U[String(b.username).toLowerCase()]; return a && a.pw === b.password ? sess(String(b.username).toLowerCase()) : reply({ ok: false, error: 'That username or password isn’t right.' }); }
         if (b.api === 'acct-forgot-user') { state.mails.push({ to: b.email, kind: 'username' }); return reply({ ok: true, message: 'If that email is on a Gordon Bills account, your username is on its way.' }); }
         if (b.api === 'acct-forgot-pass') { state.resetFor = b.who; state.mails.push({ kind: 'reset', code: '482913' }); return reply({ ok: true, message: 'If that matches an account, a 6-digit code is on its way.' }); }
         if (b.api === 'acct-reset') { const k = Object.keys(U).find(k => k === b.who || U[k].email === b.who);
@@ -113,7 +114,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 19'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 20'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -282,6 +283,14 @@ async function run() {
     await test('Fingerprint button also on the username & password screen', prof, async p => {
       await p.evaluate(() => { localStorage.setItem('gb_feat_acct', '1'); sessionStorage.removeItem('gb_unlocked'); }); await p.reload(); await p.waitForTimeout(800);
       check(await p.isVisible('#userForm') && await p.isVisible('#bioSmall2'), 'no fingerprint on the username screen');
+    }, { accounts: true });
+    await test('Login never hangs: wrong login says so; a silent server times out with a message', prof, async (p, st) => {
+      await p.evaluate(() => { localStorage.setItem('gb_feat_acct', '1'); sessionStorage.removeItem('gb_unlocked'); }); await p.reload(); await p.waitForTimeout(800);
+      await p.fill('#userIn', 'donn.cyber@gmail.com'); await p.fill('#passIn', 'wrongpass1234'); await p.click('#acctGo'); await p.waitForTimeout(800);
+      check((await p.textContent('#codeErr')).includes('isn’t right') && (await p.textContent('#acctGo')) === 'Log in', 'wrong login gave no message');
+      st.hangLogin = true; await p.evaluate(() => { window.GB_TIMEOUT = 1500; });
+      await p.click('#acctGo'); await p.waitForTimeout(2500);
+      check((await p.textContent('#codeErr')).includes('took too long') && (await p.textContent('#acctGo')) === 'Log in', 'login stuck on One moment');
     }, { accounts: true });
     await test('Account button: choose who I am, lock now, log out', prof, async p => {
       const cdp = await p.context().newCDPSession(p); await cdp.send('WebAuthn.enable');

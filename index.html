@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rEjKR2xsr/Ut7FiE+Dgqy+ySN/X+qUYZxLbymj7iD0c='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-I17YDgNpTyqTprFoJO+pKy1VDDx/o+q4yYXPNlW+M7c='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -243,7 +243,7 @@
   .fpbtn:active{transform:scale(.94)}
   .fpbtn svg,.fpbig svg{width:28px;height:28px;stroke:var(--goldDeep);fill:none;stroke-width:1.6;stroke-linecap:round}
   .fpbtn.ready{border-color:var(--gold);background:linear-gradient(180deg,#fff,#FBF4E6)}
-  .fpbtn,.fpbig{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  .fpbtn,.fpbig,.biorow,.biorow *,.unlock .tap{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
   .fpbtn.holding,.fpbig.holding{transform:scale(.9);box-shadow:0 0 0 6px rgba(184,151,90,.25);transition:transform .5s,box-shadow .5s}
   .or{color:var(--muted);font-size:13px}
   .biohint{flex:1;background:#F3EDE2;border-radius:14px;padding:10px 13px;font-size:12.5px;color:#6E6658;line-height:1.4}
@@ -385,7 +385,7 @@
       </div>
 
       <form id="userForm" class="af hide" novalidate>
-        <label class="fl" for="userIn">Username</label>
+        <label class="fl" for="userIn">Username or email</label>
         <input id="userIn" class="fi" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
         <label class="fl" for="passIn">Password</label>
         <div class="pw"><input id="passIn" class="fi" name="current-password" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="passIn" aria-label="Show password">Show</button></div>
@@ -554,7 +554,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 19<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
+    <div class="ver">GORDON BILLS · VERSION 20<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -651,7 +651,10 @@
       ? { method:'POST', body: JSON.stringify(params), credentials:'omit', redirect:'follow' }
       : { credentials:'omit', redirect:'follow' };
     var url = post ? API : API + '?api=bills&t=' + encodeURIComponent(params.t);
-    return fetch(url, opts).then(function(r){ return r.json(); });
+    var ctl = window.AbortController ? new AbortController() : null, timer = null;
+    if (ctl) { opts.signal = ctl.signal; timer = setTimeout(function(){ ctl.abort(); }, window.GB_TIMEOUT || 25000); }   // never leave a button stuck on "One moment…"
+    return fetch(url, opts).then(function(r){ return r.json(); })
+      .then(function(j){ clearTimeout(timer); return j; }, function(e){ clearTimeout(timer); throw e; });
   }
   function refresh(quiet){
     $('refresh').classList.add('spin');
@@ -711,7 +714,7 @@
     api(body).then(function(j){ busy(btn, false, label);
       if (!j || !j.ok) { $('codeErr').textContent = (j && j.error) || 'That didn’t work — try again.'; if (j && j.needCode) siMode('code'); return; }
       onOk(j);
-    }).catch(function(){ busy(btn, false, label); $('codeErr').textContent = 'No connection — nothing was sent. Try again.'; });
+    }).catch(function(e){ busy(btn, false, label); $('codeErr').textContent = (e && e.name === 'AbortError') ? 'The server took too long to answer — check your connection and try again.' : 'No connection — nothing was sent. Try again.'; });
   }
   function acctIn(j){   // logged in with an account: the server hands over the family code
     if (!/^GB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(String(j.code || ''))) { $('codeErr').textContent = 'Something went wrong — try again.'; return; }

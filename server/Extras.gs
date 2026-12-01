@@ -138,7 +138,9 @@ function gbCreate_(b) {
 
 /* ---------- Log in ---------- */
 function gbLogin_(b) {
-  var key = gbCleanUser_(b.username), u = gbUsers_(), a = u[key], now = Date.now();
+  var key = gbCleanUser_(b.username), u = gbUsers_(), now = Date.now();
+  if (!u[key] && key.indexOf('@') > 0) key = gbFindByEmail_(u, key)[0] || key;   // log in with username or email
+  var a = u[key];
   var bad = { ok: false, error: 'That username or password isn’t right.' };
   if (!a) { gbHash_(String(b.password || ''), 'x', GB_ITER); return bad; }           // same effort either way
   if (a.lockUntil && a.lockUntil > now) return { ok: false, error: 'Too many tries — this account is locked for ' + Math.ceil((a.lockUntil - now) / 60000) + ' more minutes. You can reset your password instead.' };
