@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oJPOlhLEZ3fZKmu64CTxp/07HUtfEF2u7BMM975nzaA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZYlJbxjdQxSkBy9XyHvk5u0TdPMvnUs5JeoTZZdOcu8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -554,7 +554,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 21<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
+    <div class="ver">GORDON BILLS · VERSION 22<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -657,18 +657,36 @@
     return fetch(url, opts).then(function(r){ return r.json(); })
       .then(function(j){ clearTimeout(timer); return j; }, function(e){ clearTimeout(timer); throw e; });
   }
+  /* Login tokens: with an account (or after a family-code login) the phone keeps its own token, never the family code */
+  function isTok(c){ return /^S\.[A-Za-z0-9_-]{40,}$/.test(String(c || '')); }
+  function useTok(t){ code = t; store(KEY, t); try { if (/[?&]k=/.test(location.search)) history.replaceState(history.state, '', location.pathname); } catch (e) {} }
+  function swapCode(){   // phone still holds the family code (old login or email link): trade it for a token
+    if (!code || isTok(code) || !SESS) return Promise.resolve();
+    return api({ api:'sess-code', t:code }).then(function(j){ if (j && j.ok && isTok(j.code)) useTok(j.code); }).catch(function(){});
+  }
+  /* Password stretching on the phone: PBKDF2-SHA256, 600,000 rounds (OWASP); the server adds its own salt and rounds */
+  function pwBody(b, pw){   // newer server: only the stretched password is sent; older server: the password as before
+    if (!PRE || !window.crypto || !crypto.subtle) { b.password = pw; return Promise.resolve(b); }
+    return preHash(pw).then(function(pk){ b.pk = pk; return b; });
+  }
+  function preHash(pw){
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey('raw', enc.encode(String(pw)), 'PBKDF2', false, ['deriveBits'])
+      .then(function(k){ return crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt: enc.encode('gordon-bills/password/v1'), iterations: 600000 }, k, 256); })
+      .then(function(bits){ return btoa(String.fromCharCode.apply(null, new Uint8Array(bits))); });
+  }
   function refresh(quiet){
     $('refresh').classList.add('spin');
     return api({ api:'bills', t:code }).then(function(j){
       $('refresh').classList.remove('spin');
-      if (!j.ok) { store(KEY, null); store(CACHE, null); gate(j.error); return; }
-      D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); if (!quiet) show('home');
+      if (!j.ok) { store(KEY, null); store(CACHE, null); code = ''; gate(j.error); return; }
+      D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); if (!quiet) show('home'); swapCode();
     }).catch(function(){ $('refresh').classList.remove('spin'); toast('No connection — try again in a moment'); });
   }
 
   /* Keep the family code in the address so "Add to Home Screen" on iPhone carries it into the app icon */
   function keepCodeInUrl(){
-    try { if (code && !(new RegExp('[?&]k=').test(location.search))) history.replaceState(history.state, '', location.pathname + '?k=' + encodeURIComponent(code)); } catch (e) {}
+    try { if (code && !isTok(code) && !SESS && !(new RegExp('[?&]k=').test(location.search))) history.replaceState(history.state, '', location.pathname + '?k=' + encodeURIComponent(code)); } catch (e) {}
   }
   function fmtCode(v){
     var r = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -678,7 +696,8 @@
   }
 
   $('signOut').onclick = function(e){ e.preventDefault();
-    if (window.confirm && !window.confirm('Log out of Gordon Bills on this phone? You will need the family code to log in again.')) return;
+    if (window.confirm && !window.confirm('Log out of Gordon Bills on this phone? You will need to log in again.')) return;
+    if (isTok(code)) api({ api:'sess-end', t:code }).catch(function(){});   // end this phone's login on the server too
     sess(false); store(KEY, null); store(CACHE, null); store('gb_me', null); store('gb_user', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
     try { history.replaceState(null, '', location.pathname); } catch (x) {}
     $('codeIn').value = ''; gate('Logged out of this phone.'); };
@@ -687,7 +706,7 @@
   function gate(msg){ show('gate'); $('signIn').classList.remove('hide'); $('unlock').classList.add('hide'); siMode(ACC ? 'user' : 'code'); $('codeErr').textContent = msg || ''; feat(); }
 
   /* ---------- Accounts: username & password, create, forgot username / password ---------- */
-  var ACC = load('gb_feat_acct') === '1', fpWho = '';
+  var ACC = load('gb_feat_acct') === '1', SESS = load('gb_feat_sess') === '1', PRE = load('gb_feat_pre') === '1', fpWho = '';
   var SI = { code: ['Welcome back', 'Sign in to Gordon Bills with our family code.'], user: ['Welcome back', 'Log in with your username and password.'],
     mk: ['Create your account', 'Takes a minute. You’ll need our family code once.'], fu: ['Forgot your username?', 'We’ll email it to you.'],
     fp: ['Forgot your password?', 'We’ll email you a 6-digit code to set a new one.'], rs: ['Set a new password', 'Type the code we just emailed you.'] };
@@ -701,7 +720,9 @@
   function feat(){   // does the server have accounts / receipts switched on?
     fetch(API + '?api=features' + (code ? '&t=' + encodeURIComponent(code) : ''), { credentials:'omit', redirect:'follow' }).then(function(r){ return r.json(); })
       .then(function(j){
-        var a = !!(j && j.accounts === true), e = !!(j && j.evidence === true);
+        var a = !!(j && j.accounts === true), e = !!(j && j.evidence === true), sv = !!(j && j.sessions === true);
+        var pv = !!(j && j.prehash === true); if (pv !== PRE) { PRE = pv; store('gb_feat_pre', pv ? '1' : null); }
+        if (sv !== SESS) { SESS = sv; store('gb_feat_sess', sv ? '1' : null); if (sv) swapCode(); }
         if (e && !proofOn) { proofOn = true; if (cur) $('proofSec').classList.remove('hide'); }
         if (a !== ACC) { ACC = a; store('gb_feat_acct', a ? '1' : null);
           var onStart = !$('codeForm').classList.contains('hide') || !$('userForm').classList.contains('hide');
@@ -712,15 +733,16 @@
   function busy(btn, on, label){ btn.disabled = on; btn.textContent = on ? 'One moment…' : label; }
   function acctPost(btn, body, onOk){
     var label = btn.textContent; $('codeErr').textContent = ''; siOk(''); busy(btn, true);
-    api(body).then(function(j){ busy(btn, false, label);
+    Promise.resolve(body).then(api).then(function(j){ busy(btn, false, label);
       if (!j || !j.ok) { $('codeErr').textContent = (j && j.error) || 'That didn’t work — try again.'; if (j && j.needCode) siMode('code'); return; }
       onOk(j);
     }).catch(function(e){ busy(btn, false, label); $('codeErr').textContent = (e && e.name === 'AbortError') ? 'The server took too long to answer — check your connection and try again.' : 'No connection — nothing was sent. Try again.'; });
   }
-  function acctIn(j){   // logged in with an account: the server hands over the family code
-    if (!/^GB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(String(j.code || ''))) { $('codeErr').textContent = 'Something went wrong — try again.'; return; }
+  function acctIn(j){   // logged in with an account: the server hands over this phone's login token
+    if (!isTok(j.code) && !/^GB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(String(j.code || ''))) { $('codeErr').textContent = 'Something went wrong — try again.'; return; }
     var wasLocked = locked && !!load(BIO); if (wasLocked) { store(BIO, null); store('gb_bio_no', null); }
-    code = j.code; store(KEY, code); store('gb_me', j.name || ''); store('gb_user', j.username || ''); keepCodeInUrl();
+    if (isTok(j.code)) useTok(j.code); else { code = j.code; store(KEY, code); keepCodeInUrl(); }
+    store('gb_me', j.name || ''); store('gb_user', j.username || '');
     ['passIn','mkPass','rsPass','rsCode'].forEach(function(id){ $(id).value = ''; });
     api({ api:'bills', t:code }).then(function(r){
       if (!r.ok) { gate(r.error); return; }
@@ -746,7 +768,7 @@
   $('userForm').onsubmit = function(e){ e.preventDefault();
     var u = $('userIn').value.trim(), pw = $('passIn').value;
     if (!u || !pw) { $('codeErr').textContent = 'Type your username and password.'; return; }
-    acctPost($('acctGo'), { api:'acct-login', username:u, password:pw }, acctIn); };
+    acctPost($('acctGo'), pwBody({ api:'acct-login', username:u }, pw), acctIn); };
   $('mkForm').onsubmit = function(e){ e.preventDefault();
     var b = { api:'acct-create', name:$('mkName').value.trim(), username:$('mkUser').value.trim().toLowerCase(), email:$('mkEmail').value.trim(), password:$('mkPass').value, t:fmtCode($('mkCode').value) }, er = '';
     if (!b.name) er = 'Type your first name.';
@@ -755,7 +777,8 @@
     else if (pwScore(b.password) < 1) er = b.password.length < 8 ? 'Use at least 8 characters for your password.' : 'That password is too easy to guess — try a short sentence.';
     else if (b.t.length < 12) er = 'Type our family code — it looks like GB-XXXX-XXXX and is in the Gordon Bills email.';
     if (er) { $('codeErr').textContent = er; return; }
-    acctPost($('mkGo'), b, acctIn); };
+    var pw = b.password; delete b.password;   // only the stretched password leaves the phone
+    acctPost($('mkGo'), pwBody(b, pw), acctIn); };
   $('fuForm').onsubmit = function(e){ e.preventDefault();
     var em = $('fuEmail').value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { $('codeErr').textContent = 'Type the email on your account.'; return; }
     acctPost($('fuGo'), { api:'acct-forgot-user', email:em }, function(j){ siMode('user'); siOk(j.message || 'Check your email for your username.'); }); };
@@ -766,7 +789,7 @@
     var c6 = $('rsCode').value.replace(/\D/g, ''), pw = $('rsPass').value;
     if (c6.length !== 6) { $('codeErr').textContent = 'Type the 6-digit code from the email.'; return; }
     if (pwScore(pw) < 1) { $('codeErr').textContent = pw.length < 8 ? 'Use at least 8 characters for your new password.' : 'That password is too easy to guess — try a short sentence.'; return; }
-    acctPost($('rsGo'), { api:'acct-reset', who:fpWho, code:c6, password:pw }, acctIn); };
+    acctPost($('rsGo'), pwBody({ api:'acct-reset', who:fpWho, code:c6 }, pw), acctIn); };
 
   /* ---------- Fingerprint / face unlock (this phone's own screen lock, via passkey) ---------- */
   var BIO = 'gb_bio', locked = false, hiddenAt = 0;
@@ -921,7 +944,7 @@
       if (!j.ok) { $('codeErr').textContent = j.error || 'That code did not work.'; return; }
       var wasLocked = locked && !!load(BIO); if (wasLocked) { store(BIO, null); store('gb_bio_no', null); }   // fingerprint failed: set it up fresh
       if (ACC) api({ api:'acct-sync', t:c }).catch(function(){});
-      code = c; store(KEY, c); keepCodeInUrl(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; sess(true); show('home'); bioLabel(); hello(); needWho(offerBio);
+      code = c; store(KEY, c); keepCodeInUrl(); swapCode(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; sess(true); show('home'); bioLabel(); hello(); needWho(offerBio);
     }).catch(function(){ $('codeGo').disabled = false; $('codeGo').textContent = 'Log in'; $('codeErr').textContent = 'No connection — try again.'; });
   };
 

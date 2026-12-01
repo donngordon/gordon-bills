@@ -1,13 +1,13 @@
 # Gordon Bills — Security & Testing
 
-Last review: **November 30, 2026** · App version 21 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**, and to the **OWASP Mobile Application Security Verification Standard (MASVS v2)** with **MASTG** tests.
+Last review: **November 30, 2026** · App version 22 · Mapped to **NIST Cybersecurity Framework 2.0** with controls from **NIST SP 800-53 Rev. 5** and **SP 800-63B**, and to the **OWASP Mobile Application Security Verification Standard (MASVS v2)** with **MASTG** tests.
 
 ## Results at a glance
 
 | Check | Result |
 |---|---|
 | Automated end-to-end tests (iPhone, Android, desktop) | **83 / 83 pass** |
-| OWASP MASVS automated checks (`node tests/owasp-check.js`) | **34 pass · 4 accepted warnings · 0 fail** (38 checks) |
+| OWASP MASVS automated checks (`node tests/owasp-check.js`) | **43 pass · 0 warnings · 0 fail** (43 checks) |
 | Accessibility (axe-core, WCAG 2.1 AA) | **0 violations** on home, payment and install screens |
 | Lighthouse – app (mobile) | Performance **99** · Accessibility **100** · Best practices **96** |
 | Lighthouse – install page (mobile) | Performance **100** · Accessibility **100** · Best practices **96** |
@@ -67,7 +67,11 @@ Run the tests yourself: `node tests/run-tests.js` (needs Node and Playwright).
 
 - **Fixed in this run:** another website could show the app inside a hidden frame (clickjacking, PLATFORM-3). GitHub Pages can't send the `frame-ancestors` header, so both pages now refuse to run inside a frame and break out of it (tested).
 - **Fixed today (v20):** a login that got no answer stayed on "One moment…" forever; server calls now give up after 25 s with a clear message (tested). Log in also accepts the email address.
-- **Accepted warnings:** PBKDF2 uses 4,000 rounds (OWASP suggests 600,000; Apps Script is too slow — hashes live only in the owner's private Script Properties, and 5 wrong tries lock the account); "username taken" reveals that a username exists (only after the family code passes); the family code is stored on the phone and in the app address (STORAGE-1, below).
+- **Fixed (v22 + server update), all four earlier warnings:**
+  - *Password hashing:* the phone stretches the password with PBKDF2-SHA256 at **600,000 rounds** (WebCrypto, OWASP 2023) and sends only that; the server adds its own random salt and 4,000 more rounds. The password itself never leaves the phone.
+  - *Family code on the phone / in the address:* after logging in (account or family code) the phone keeps its **own login token** — random, stored hashed on the server, ends after 30 days, on **Log out**, or when the family code is changed. The real family code never reaches the phone, and nothing is put in the address.
+  - *Username guessing:* account creation is limited to 10 tries an hour (and needs the family code); forgot-username / forgot-password emails are limited to 20 an hour.
+  - New editor tool: run **gbEndAllSessions** if a phone is lost — every phone is logged out.
 - **Fingerprint (v18–19):** tapping the fingerprint on a phone that has signed in before turns it on straight away; holding it asks "Approve to use your fingerprint?". Turning it on still needs the phone's own fingerprint/face/PIN (user verification required).
 
 ## OWASP MASVS v2 checklist (app version 12, updated v21)
@@ -76,7 +80,7 @@ Gordon Bills is an installable web app (PWA), so the OWASP mobile checklist is a
 
 | MASVS control | What Gordon Bills does | Status |
 |---|---|---|
-| **STORAGE-1** Sensitive data stored securely | Only the family code, the bill list cache and the person's name are kept on the phone (browser storage for this site only). No card numbers, bank logins or passwords are ever stored. The family code also sits in the app address so iPhone home-screen icons work | 🟡 code is stored unencrypted on the phone; protected by the fingerprint lock, log out and `no-referrer` |
+| **STORAGE-1** Sensitive data stored securely | Only the family code, the bill list cache and the person's name are kept on the phone (browser storage for this site only). No card numbers, bank logins or passwords are ever stored. The family code also sits in the app address so iPhone home-screen icons work | ✅ since v22 the phone keeps a revocable login token instead of the family code (tested) |
 | **STORAGE-2** No sensitive data leaks | `Referrer-Policy: no-referrer`; no analytics, ads or trackers; service-worker cache holds the app shell only, never bill data; **Log out** wipes code, cached bills, name and fingerprint key (tested) | ✅ |
 | **CRYPTO-1/2** Strong, standard crypto & key management | No home-made crypto. Fingerprint/face unlock uses a passkey (WebAuthn, ES256/RS256) held in the phone's secure hardware; random values from `crypto.getRandomValues`; all traffic TLS (HTTPS only) | ✅ |
 | **AUTH-1** Secure authentication | Every read and save is checked on the server with the family code; 20 wrong codes in 15 min → 15-min lockout + email alert; code can be rotated | ✅ per-person username & password accounts — live since Nov 30, 2026 (server Version 11); family code remains as a fallback |
@@ -95,7 +99,7 @@ Gordon Bills is an installable web app (PWA), so the OWASP mobile checklist is a
 | **PRIVACY-3** Transparency | This document; private-use notice on the sign-in screen | ✅ |
 | **PRIVACY-4** User control over their data | Log out wipes the phone; receipts live in your own Drive; weekly backups you own | ✅ |
 
-**Open items from this checklist:** server-verified passkeys (AUTH-2), self-host fonts (PRIVACY-2), and encrypting the cached code on the phone once accounts exist (STORAGE-1).
+**Open items from this checklist:** server-verified passkeys (AUTH-2), self-host fonts (PRIVACY-2), and the family-code fallback links in emails still carry the code.
 
 ## Review cadence
 

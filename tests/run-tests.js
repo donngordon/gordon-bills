@@ -43,17 +43,24 @@ function mockApi(page, state) {
     const reply = o => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     if (req.method() === 'POST') {
       const b = JSON.parse(req.postData()); state.posts.push(b);
+      // mock of the login tokens in server/Extras.gs (only when the server has accounts)
+      const newTok = () => { const tk = 'S.' + ('tok' + (++state.tokN) + 'x'.repeat(60)).slice(0, 60); state.toks.add(tk); return tk; };
+      if (b.api === 'sess-end') { state.toks.delete(b.t); state.ended.push(b.t); return reply({ ok: true }); }
+      if (b.api === 'sess-code') return reply(state.accountsOn && b.t === CODE ? { ok: true, code: newTok() } : { ok: false, error: 'That family code did not work.' });
+      if (/^S\./.test(String(b.t || ''))) { if (!state.toks.has(b.t)) return reply({ ok: false, expired: true, error: 'Your login has ended — please log in again.' }); b.t = CODE; }
+      if (/^acct-/.test(b.api) && b.password !== undefined) state.errors.push('plain password was sent to the server');
+      if (/^acct-(create|login|reset)$/.test(b.api) && !/^[A-Za-z0-9+/=]{40,90}$/.test(String(b.pk || ''))) state.errors.push('password was not stretched on the phone');
       if (/^acct-/.test(b.api)) {   // mock of server/Accounts.gs
-        const U = state.users, sess = k => reply({ ok: true, code: CODE, name: U[k].name, username: k });
+        const U = state.users, sess = k => reply({ ok: true, code: newTok(), name: U[k].name, username: k });
         if (b.api === 'acct-create') { if (b.t !== CODE) return reply({ ok: false, error: 'That family code did not work.' });
           if (U[b.username]) return reply({ ok: false, error: 'That username is taken — try another.' });
-          U[b.username] = { name: b.name, email: b.email, pw: b.password }; return sess(b.username); }
+          U[b.username] = { name: b.name, email: b.email, pw: b.pk }; return sess(b.username); }
         if (b.api === 'acct-login' && state.hangLogin) return;   // server never answers
-        if (b.api === 'acct-login') { const id = String(b.username).toLowerCase(); if (!U[id]) { const k = Object.keys(U).find(k => U[k].email === id); if (k) b.username = k; } const a = U[String(b.username).toLowerCase()]; return a && a.pw === b.password ? sess(String(b.username).toLowerCase()) : reply({ ok: false, error: 'That username or password isn’t right.' }); }
+        if (b.api === 'acct-login') { const id = String(b.username).toLowerCase(); if (!U[id]) { const k = Object.keys(U).find(k => U[k].email === id); if (k) b.username = k; } const a = U[String(b.username).toLowerCase()]; return a && a.pw === b.pk ? sess(String(b.username).toLowerCase()) : reply({ ok: false, error: 'That username or password isn’t right.' }); }
         if (b.api === 'acct-forgot-user') { state.mails.push({ to: b.email, kind: 'username' }); return reply({ ok: true, message: 'If that email is on a Gordon Bills account, your username is on its way.' }); }
         if (b.api === 'acct-forgot-pass') { state.resetFor = b.who; state.mails.push({ kind: 'reset', code: '482913' }); return reply({ ok: true, message: 'If that matches an account, a 6-digit code is on its way.' }); }
         if (b.api === 'acct-reset') { const k = Object.keys(U).find(k => k === b.who || U[k].email === b.who);
-          if (!k || b.code !== '482913') return reply({ ok: false, error: 'That code isn’t right or has expired — ask for a new one.' }); U[k].pw = b.password; return sess(k); }
+          if (!k || b.code !== '482913') return reply({ ok: false, error: 'That code isn’t right or has expired — ask for a new one.' }); U[k].pw = b.pk; return sess(k); }
         if (b.api === 'acct-sync') return reply({ ok: b.t === CODE });
       }
       if (b.t !== CODE) return reply({ ok: false, error: 'That family code did not work.' });
@@ -71,7 +78,8 @@ function mockApi(page, state) {
       return reply({ ok: true, data: state.D, result: { key } });
     }
     const t = new URL(req.url()).searchParams.get('t');
-    if (new URL(req.url()).searchParams.get('api') === 'features') { state.pings++; return reply(state.evidenceOn || state.accountsOn ? { ok: true, evidence: state.evidenceOn, accounts: state.accountsOn } : { ok: false, error: 'That family code did not work.' }); }
+    if (new URL(req.url()).searchParams.get('api') === 'features') { state.pings++; return reply(state.evidenceOn || state.accountsOn ? { ok: true, evidence: state.evidenceOn, accounts: state.accountsOn, sessions: state.accountsOn, prehash: state.accountsOn } : { ok: false, error: 'That family code did not work.' }); }
+    if (/^S\./.test(String(t || ''))) return reply(state.toks.has(t) ? { ok: true, data: state.D } : { ok: false, expired: true, error: 'Your login has ended — please log in again.' });
     if (t !== CODE) return reply({ ok: false, error: 'That family code did not work.' });
     return reply({ ok: true, data: state.D });
   });
@@ -88,7 +96,7 @@ async function run() {
   async function fresh(profile, opts = {}) {
     const ctx = await browser.newContext({ ...profile, serviceWorkers: opts.sw ? 'allow' : 'block' });
     const page = await ctx.newPage();
-    const state = { D: sampleData(), posts: [], uploads: [], quota: false, errors: [], csp: [], receiptText: '', evidenceOn: opts.evidenceOn !== false, accountsOn: !!opts.accounts, users: {}, mails: [], pings: 0 };
+    const state = { D: sampleData(), posts: [], uploads: [], quota: false, errors: [], csp: [], receiptText: '', evidenceOn: opts.evidenceOn !== false, accountsOn: !!opts.accounts, users: {}, mails: [], pings: 0, toks: new Set(), tokN: 0, ended: [] };
     page.on('pageerror', e => state.errors.push(e.message));
     page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) state.csp.push(m.text()); });
     page.on('dialog', d => d.accept());
@@ -114,7 +122,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 21'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 22'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -344,9 +352,23 @@ async function run() {
       await p.click('[data-eye="passIn"]'); check(await p.getAttribute('#passIn', 'type') === 'text', 'show password did not work');
       await p.fill('#passIn', 'blue kitchen at noon'); await p.click('#acctGo'); await p.waitForTimeout(800);
       check(await p.isVisible('#home') && (await p.textContent('#hello')) === 'Hi, Donn', 'username login failed');
+      // phone keeps its own login token — never the family code, and nothing in the address
+      const kept = await p.evaluate(() => JSON.stringify(localStorage));
+      check(!kept.includes('GB-TEST-0001') && /S\.tok/.test(kept), 'family code still stored on the phone');
+      check(!/[?&]k=/.test(p.url()), 'code still in the address');
+      // bills and saves still work with the token
+      await p.click('#refresh'); await p.waitForTimeout(500); check(await p.isVisible('#home'), 'refresh with token failed');
+      const tok = await p.evaluate(() => localStorage.getItem('gb_code'));
+      await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(500);
+      check(s.ended.includes(tok), 'log out did not end the login on the server');
+      // an ended or expired login sends you back to sign in
+      await p.fill('#userIn', 'donn@example.com'); await p.fill('#passIn', 'blue kitchen at noon'); await p.click('#acctGo'); await p.waitForTimeout(800);
+      check(await p.isVisible('#home'), 'email login failed');
+      s.toks.clear(); await p.click('#refresh'); await p.waitForTimeout(500);
+      check(await p.isVisible('#signIn') && (await p.textContent('#codeErr')).includes('log in again'), 'expired login not handled');
     }, { accounts: true });
     await test('Accounts: forgot username and forgot password (reset code)', prof, async (p, s) => {
-      s.users['ashley'] = { name: 'Ashley', email: 'ashley@example.com', pw: 'old garden gate' };
+      s.users['ashley'] = { name: 'Ashley', email: 'ashley@example.com', pw: 'old garden gate' }; s.ashleyOldPw = 'old garden gate';
       await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(500);
       await p.click('#fuBtn'); await p.fill('#fuEmail', 'ashley@example.com'); await p.click('#fuGo'); await p.waitForTimeout(300);
       check(await p.isVisible('#userForm') && (await p.textContent('#siOk')).includes('on its way'), 'forgot username did not confirm');
@@ -358,7 +380,7 @@ async function run() {
       check((await p.textContent('#codeErr')).includes('isn’t right'), 'wrong reset code accepted');
       await p.fill('#rsCode', '482913'); await p.click('#rsGo'); await p.waitForTimeout(800);
       check(await p.isVisible('#home') && (await p.textContent('#hello')) === 'Hi, Ashley', 'reset did not log in as Ashley');
-      check(s.users.ashley.pw === 'new river stones', 'password not changed');
+      check(/^[A-Za-z0-9+/=]{40,90}$/.test(s.users.ashley.pw) && s.users.ashley.pw !== 'new river stones' && s.users.ashley.pw !== s.ashleyOldPw, 'password not changed (or not stretched)');
     }, { accounts: true, me: false });
     await test('Accounts stay hidden on a server without them (family code still works)', prof, async p => {
       await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(500);

@@ -34,15 +34,34 @@ var GB_COMMON = ['12345678', '123456789', '1234567890', 'qwertyuiop', 'qwerty123
 
 /* ---------- Router: the two lines in doGet / doPost call these ---------- */
 function gbJson_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function gbFeatures_() { return { ok: true, features: ['accounts', 'evidence'], accounts: true, evidence: true }; }
+function gbFeatures_() { return { ok: true, features: ['accounts', 'evidence', 'sessions', 'prehash'], accounts: true, evidence: true, sessions: true, prehash: true }; }
 
 function gbGet_(e) {
-  var a = e && e.parameter && e.parameter.api;
-  return (a === 'features' || a === 'evidence-ping') ? gbJson_(gbFeatures_()) : null;
+  var p = (e && e.parameter) || {}, a = p.api;
+  if (a === 'features' || a === 'evidence-ping') return gbJson_(gbFeatures_());
+  var t = String(p.t || '');
+  if (!gbIsSess_(t)) return null;                            // family code: your doGet carries on as before
+  var code = gbSessCode_(t);
+  if (!code) return gbJson_({ ok: false, expired: true, error: 'Your login has ended — please log in again.' });
+  var np = {}; for (var k in p) np[k] = p[k]; np.t = code;   // swap the phone's login token for the real code, server-side only
+  e.parameter = np;
+  if (e.parameters) { var nps = {}; for (var k2 in e.parameters) nps[k2] = e.parameters[k2]; nps.t = [code]; e.parameters = nps; }
+  if (e.queryString) e.queryString = String(e.queryString).replace(/(^|&)t=[^&]*/, '$1t=' + encodeURIComponent(code));
+  if (!e.parameter || e.parameter.t !== code) return gbJson_({ ok: false, error: 'Something went wrong — please try again.' });
+  return null;
 }
 
 function gbRoute_(e) {
   var b; try { b = JSON.parse(e.postData.contents); } catch (x) { return null; }
+  if (b && b.api === 'sess-end') { gbSessEnd_(String(b.t || '')); return gbJson_({ ok: true }); }
+  if (b && gbIsSess_(String(b.t || ''))) {                  // swap the phone's login token for the real code, server-side only
+    var code = gbSessCode_(b.t);
+    if (!code) return gbJson_({ ok: false, expired: true, error: 'Your login has ended — please log in again.' });
+    b.t = code;
+    var body = JSON.stringify(b), pd = e.postData;
+    e.postData = { contents: body, length: body.length, type: pd.type, name: pd.name };
+    if (e.postData.contents !== body) return gbJson_({ ok: false, error: 'Something went wrong — please try again.' });
+  }
   var routes = {
     'evidence':          function (b) { return gbCodeOk_(b.t) ? handleEvidence_(b) : { ok: false, error: 'That family code did not work.' }; },
     'acct-create':       gbCreate_,
@@ -50,7 +69,8 @@ function gbRoute_(e) {
     'acct-forgot-user':  gbForgotUser_,
     'acct-forgot-pass':  gbForgotPass_,
     'acct-reset':        gbReset_,
-    'acct-sync':         function (b) { return { ok: gbCodeOk_(b.t) }; }
+    'acct-sync':         function (b) { return { ok: gbCodeOk_(b.t) }; },
+    'sess-code':         function (b) { return gbCodeOk_(b.t) ? { ok: true, code: gbSessNew_('family') } : { ok: false, error: 'That family code did not work.' }; }
   };
   var h = b && routes[b.api];
   if (!h) return null;                                      // not ours: your doPost carries on as before
@@ -74,6 +94,41 @@ function gbCodeOk_(t) {
 function gbUsers_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('GB_USERS') || '{}'); } catch (x) { return {}; } }
 function gbSave_(u) { PropertiesService.getScriptProperties().setProperty('GB_USERS', JSON.stringify(u)); }
 function gbFindByEmail_(u, email) { var out = []; for (var k in u) if (u[k].email === email) out.push(k); return out; }
+
+/* ---------- Login tokens: phones hold a token, never the family code ---------- */
+var GB_SESS_DAYS = 30, GB_SESS_MAX = 30;
+function gbIsSess_(t) { return /^S\.[A-Za-z0-9_-]{40,}$/.test(String(t || '')); }
+function gbFamilyCode_() { return (typeof familyCode_ === 'function') ? familyCode_() : (PropertiesService.getScriptProperties().getProperty('GB_LAST_CODE') || ''); }
+function gbSessAll_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('GB_SESS') || '{}'); } catch (x) { return {}; } }
+function gbSessSave_(m) { PropertiesService.getScriptProperties().setProperty('GB_SESS', JSON.stringify(m)); }
+function gbSessNew_(who) {
+  var tok = 'S.' + (gbRandB64_(43) + gbRandB64_(43)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 64);
+  var m = gbSessAll_(), now = Date.now(), keys;
+  for (var k in m) if (m[k].exp < now) delete m[k];
+  m[gbSha_(tok)] = { u: who, exp: now + GB_SESS_DAYS * 86400000, cf: gbSha_(gbFamilyCode_()) };
+  keys = Object.keys(m).sort(function (a, b) { return m[b].exp - m[a].exp; });
+  keys.slice(GB_SESS_MAX).forEach(function (k) { delete m[k]; });
+  gbSessSave_(m);
+  return tok;
+}
+function gbSessCode_(tok) {   // the real family code for a valid token, or '' (ends if expired, or if the family code was changed)
+  var s = gbSessAll_()[gbSha_(tok)], code = gbFamilyCode_();
+  if (!s || s.exp < Date.now() || !code || s.cf !== gbSha_(code)) return '';
+  if (s.u !== 'family' && !gbUsers_()[s.u]) return '';      // account removed
+  return code;
+}
+function gbSessEnd_(tok) { if (!gbIsSess_(tok)) return; var m = gbSessAll_(); delete m[gbSha_(tok)]; gbSessSave_(m); }
+/** Run from the editor if a phone is lost: logs every phone out (everyone logs in again). */
+function gbEndAllSessions() { gbSessSave_({}); console.log('All phones are logged out.'); }
+
+/* ---------- Rate limits (stop guessing usernames and email floods) ---------- */
+function gbRate_(name, max, minutes) {
+  var p = PropertiesService.getScriptProperties(), k = 'GB_RL_' + name, now = Date.now(), r;
+  try { r = JSON.parse(p.getProperty(k) || 'null'); } catch (x) { r = null; }
+  if (!r || now - r.start > minutes * 60000) r = { start: now, n: 0 };
+  r.n++; p.setProperty(k, JSON.stringify(r));
+  return r.n <= max;
+}
 
 /* ---------- Crypto helpers ---------- */
 function gbRandB64_(n) {   // random bytes from the platform's UUID generator, hashed
@@ -112,25 +167,31 @@ function gbMail_(to, subject, html) {
       '<div style="background:#0E1A2B;color:#fff;padding:16px 20px;font-size:18px">Gordon <span style="color:#B8975A">Bills</span></div>' +
       '<div style="padding:18px 20px;color:#0E1A2B;font-size:15px;line-height:1.5">' + html + '</div></div>' });
 }
-function gbSession_(u, key) {
-  var code = PropertiesService.getScriptProperties().getProperty('GB_LAST_CODE') || '';
-  if (!gbCodeOk_(code)) return { ok: false, needCode: true, error: 'Our family code was changed. Log in once with the new code from the Gordon Bills email — then your username works again.' };
-  return { ok: true, code: code, name: u[key].name, username: key };
+function gbSession_(u, key) {   // the phone gets its own login token — never the family code
+  if (!gbFamilyCode_()) return { ok: false, needCode: true, error: 'Log in once with the family code from the Gordon Bills email.' };
+  return { ok: true, code: gbSessNew_(key), name: u[key].name, username: key };
 }
+
+/* The phone stretches the password first (PBKDF2-SHA256, 600,000 rounds, OWASP 2023); the server never stores or sees the
+   stretched value without adding its own salt and rounds on top. */
+function gbPk_(b) { var k = String(b.pk || ''); return /^[A-Za-z0-9+/=_-]{40,90}$/.test(k) ? k : ''; }
+var GB_UPDATE = { ok: false, error: 'Please update Gordon Bills (tap “Update” or reopen the app), then try again.' };
 
 /* ---------- Create account ---------- */
 function gbCreate_(b) {
+  if (!gbRate_('create', 10, 60)) return { ok: false, error: 'Too many tries — please wait an hour and try again.' };
+  if (!gbPk_(b)) return GB_UPDATE;
   var key = gbCleanUser_(b.username), email = gbCleanEmail_(b.email), name = String(b.name || '').trim().slice(0, 30);
   if (!name) return { ok: false, error: 'Type your name.' };
   if (!gbUserOk_(key)) return { ok: false, error: 'Usernames are 3–24 letters or numbers (dots, dashes and underscores are fine).' };
   if (!gbEmailOk_(email)) return { ok: false, error: 'Type a working email — it’s how you get a forgotten username or password.' };
-  var p = gbPwProblem_(b.password, key); if (p) return { ok: false, error: p };
+  var p = b.password != null ? gbPwProblem_(b.password, key) : ''; if (p) return { ok: false, error: p };   // rules are checked on the phone; the password itself never reaches the server
   if (!gbCodeOk_(b.t)) return { ok: false, error: 'That family code did not work — it’s in the Gordon Bills email.' };
   var u = gbUsers_();
-  if (u[key]) return { ok: false, error: 'That username is taken — try another.' };
+  if (u[key]) return { ok: false, error: 'That username can’t be used — try another.' };
   if (Object.keys(u).length >= GB_MAX_ACCOUNTS) return { ok: false, error: 'This household already has the most accounts allowed.' };
   var salt = gbRandB64_(24);
-  u[key] = { name: name, email: email, salt: salt, iter: GB_ITER, hash: gbHash_(b.password, salt, GB_ITER), fails: 0, lockUntil: 0, created: Date.now() };
+  u[key] = { name: name, email: email, salt: salt, iter: GB_ITER, hash: gbHash_(gbPk_(b), salt, GB_ITER), pre: 1, fails: 0, lockUntil: 0, created: Date.now() };
   gbSave_(u);
   try { gbMail_(email, 'Welcome to Gordon Bills, ' + name, 'Your Gordon Bills account is ready.<br><br>Username: <b>' + key + '</b><br><br>If you didn’t create this, reply to this email right away.'); } catch (x) {}
   return gbSession_(u, key);
@@ -138,13 +199,14 @@ function gbCreate_(b) {
 
 /* ---------- Log in ---------- */
 function gbLogin_(b) {
+  if (!gbPk_(b)) return GB_UPDATE;
   var key = gbCleanUser_(b.username), u = gbUsers_(), now = Date.now();
   if (!u[key] && key.indexOf('@') > 0) key = gbFindByEmail_(u, key)[0] || key;   // log in with username or email
   var a = u[key];
   var bad = { ok: false, error: 'That username or password isn’t right.' };
-  if (!a) { gbHash_(String(b.password || ''), 'x', GB_ITER); return bad; }           // same effort either way
+  if (!a) { gbHash_(gbPk_(b), 'x', GB_ITER); return bad; }           // same effort either way
   if (a.lockUntil && a.lockUntil > now) return { ok: false, error: 'Too many tries — this account is locked for ' + Math.ceil((a.lockUntil - now) / 60000) + ' more minutes. You can reset your password instead.' };
-  if (!gbSame_(gbHash_(String(b.password || ''), a.salt, a.iter || GB_ITER), a.hash)) {
+  if (!gbSame_(gbHash_(gbPk_(b), a.salt, a.iter || GB_ITER), a.hash)) {
     a.fails = (a.fails || 0) + 1;
     if (a.fails >= GB_LOCK_FAILS) {
       a.fails = 0; a.lockUntil = now + GB_LOCK_MIN * 60000;
@@ -160,6 +222,7 @@ function gbLogin_(b) {
 function gbForgotUser_(b) {
   var email = gbCleanEmail_(b.email), done = { ok: true, message: 'If that email is on a Gordon Bills account, your username is on its way. Check your inbox (and spam).' };
   if (!gbEmailOk_(email)) return { ok: false, error: 'Type the email you used for your account.' };
+  if (!gbRate_('mail', 20, 60)) return done;
   var keys = gbFindByEmail_(gbUsers_(), email);
   if (keys.length) try { gbMail_(email, 'Your Gordon Bills username', 'Your username' + (keys.length > 1 ? 's are' : ' is') + ': <b>' + keys.join('</b>, <b>') + '</b>'); } catch (x) {}
   return done;
@@ -171,6 +234,7 @@ function gbForgotPass_(b) {
   var keys = u[id] ? [id] : gbFindByEmail_(u, id);
   var done = { ok: true, message: 'If that matches an account, a 6-digit code is on its way to its email. It works for 15 minutes.' };
   if (!id) return { ok: false, error: 'Type your username or email.' };
+  if (!gbRate_('mail', 20, 60)) return done;
   keys.forEach(function (k) {
     var a = u[k];
     if (a.reset && a.reset.sent && now - a.reset.sent < 60000) return;                 // at most one email a minute
@@ -184,13 +248,14 @@ function gbForgotPass_(b) {
 
 /* ---------- Reset password with the code ---------- */
 function gbReset_(b) {
+  if (!gbPk_(b)) return GB_UPDATE;
   var id = gbCleanUser_(b.who), u = gbUsers_(), now = Date.now();
   var key = u[id] ? id : (gbFindByEmail_(u, id)[0] || ''), a = u[key];
   var bad = { ok: false, error: 'That code isn’t right or has expired — ask for a new one.' };
   if (!a || !a.reset || a.reset.exp < now || a.reset.tries >= 5) return bad;
   if (!gbSame_(gbSha_(key + ':' + String(b.code || '').replace(/\D/g, '')), a.reset.hash)) { a.reset.tries++; gbSave_(u); return bad; }
-  var p = gbPwProblem_(b.password, key); if (p) return { ok: false, error: p };
-  a.salt = gbRandB64_(24); a.iter = GB_ITER; a.hash = gbHash_(b.password, a.salt, GB_ITER);
+  var p = b.password != null ? gbPwProblem_(b.password, key) : ''; if (p) return { ok: false, error: p };   // rules are checked on the phone; the password itself never reaches the server
+  a.salt = gbRandB64_(24); a.iter = GB_ITER; a.hash = gbHash_(gbPk_(b), a.salt, GB_ITER); a.pre = 1;
   a.reset = null; a.fails = 0; a.lockUntil = 0; gbSave_(u);
   try { gbMail_(a.email, 'Your Gordon Bills password was changed', 'The password for <b>' + key + '</b> was just changed. If this wasn’t you, reset it again right away from the app.'); } catch (x) {}
   return gbSession_(u, key);
@@ -200,6 +265,7 @@ function gbReset_(b) {
 function gbSetupCheck() {
   console.log('Drive API service: ' + (typeof Drive !== 'undefined' ? 'on ✓' : 'MISSING — add it under Services'));
   console.log('Accounts so far: ' + Object.keys(gbUsers_()).join(', '));
+  console.log('Phones logged in: ' + Object.keys(gbSessAll_()).length + ' · family code available to tokens: ' + (gbFamilyCode_() ? 'yes ✓' : 'NO'));
   console.log('Password hashing speed: ' + (function () { var t = Date.now(); gbHash_('test-phrase', 'salt', GB_ITER); return (Date.now() - t) + ' ms'; })());
   try { receiptFolder_(); console.log('Receipts folder ready ✓'); } catch (x) { console.log('Receipts folder: ' + x); }
   console.log('Email quota left today: ' + MailApp.getRemainingDailyQuota());

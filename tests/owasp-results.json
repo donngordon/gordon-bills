@@ -79,9 +79,15 @@
   },
   {
     "ctl": "CRYPTO-1",
-    "name": "PBKDF2 rounds ≥ OWASP 600,000",
-    "res": "WARN",
-    "detail": "4000 rounds (Apps Script speed limit)"
+    "name": "PBKDF2 rounds ≥ OWASP 600,000 (phone + server)",
+    "res": "PASS",
+    "detail": "600,000 on the phone (WebCrypto) + 4,000 salted on the server"
+  },
+  {
+    "ctl": "CRYPTO-1",
+    "name": "Server refuses logins whose password was not stretched on the phone",
+    "res": "PASS",
+    "detail": ""
   },
   {
     "ctl": "AUTH-1",
@@ -127,13 +133,31 @@
   },
   {
     "ctl": "AUTH-1",
-    "name": "\"Username taken\" reveals that a username exists",
-    "res": "WARN",
-    "detail": "minor: only usernames, only after the family code check passes"
+    "name": "Username guessing blocked: account creation rate-limited (10/hour) behind the family code",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Email floods blocked: forgot-username / forgot-password rate-limited",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Login tokens: random, stored hashed, expire (30 days), end on log out and when the family code changes",
+    "res": "PASS",
+    "detail": ""
   },
   {
     "ctl": "STORAGE-2",
     "name": "No secrets committed to the public repo",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "App opens on the username & password screen",
     "res": "PASS",
     "detail": ""
   },
@@ -156,6 +180,12 @@
     "detail": ""
   },
   {
+    "ctl": "STORAGE-1",
+    "name": "Password never sent to the server (only the stretched value)",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
     "ctl": "AUTH-1",
     "name": "Correct username + password opens the app",
     "res": "PASS",
@@ -169,9 +199,9 @@
   },
   {
     "ctl": "STORAGE-1",
-    "name": "Family code stored on the phone in plain text",
-    "res": "WARN",
-    "detail": "keys: gb_code, gb_data, gb_feat_acct, gb_user, gb_me"
+    "name": "Family code not stored on the phone (login token instead)",
+    "res": "PASS",
+    "detail": "keys: gb_code, gb_feat_sess, gb_data, gb_feat_acct, gb_user, gb_feat_pre, gb_me"
   },
   {
     "ctl": "STORAGE-1",
@@ -181,9 +211,9 @@
   },
   {
     "ctl": "STORAGE-2",
-    "name": "Family code kept in the address (?k=) for home-screen icons",
-    "res": "WARN",
-    "detail": "by design; protected by no-referrer"
+    "name": "Nothing secret in the address after login",
+    "res": "PASS",
+    "detail": ""
   },
   {
     "ctl": "STORAGE-2",

@@ -29,10 +29,11 @@ async function mock(page, seen) {
   await page.route('**/macros/**', async route => {
     const q = route.request(), u = new URL(q.url()), reply = o => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     seen.push(q.method() + ' ' + (q.postData() || u.search));
-    if (u.searchParams.get('api') === 'features') return reply({ ok: true, accounts: true, evidence: true });
-    if (u.searchParams.get('api') === 'bills') return reply(u.searchParams.get('t') === CODE ? { ok: true, data } : { ok: false, error: 'That family code is not right.' });
+    if (u.searchParams.get('api') === 'features') return reply({ ok: true, accounts: true, evidence: true, sessions: true, prehash: true });
+    const TOK = 'S.' + 'k'.repeat(60);
+    if (u.searchParams.get('api') === 'bills') return reply([CODE, TOK].includes(u.searchParams.get('t')) ? { ok: true, data } : { ok: false, error: 'That family code is not right.' });
     const b = JSON.parse(q.postData() || '{}');
-    if (b.api === 'acct-login') return reply(b.username === 'donn' && b.password === 'blue kitchen at noon' ? { ok: true, code: CODE, name: 'Donn', username: 'donn' } : { ok: false, error: 'That username or password isn’t right.' });
+    if (b.api === 'acct-login') { mock.lastLogin = b; return reply(b.username === 'donn' && b.pk === mock.goodPk ? { ok: true, code: TOK, name: 'Donn', username: 'donn' } : { ok: false, error: 'That username or password isn’t right.' }); }
     return reply({ ok: true });
   });
 }
@@ -53,9 +54,10 @@ async function mock(page, seen) {
   rec('CRYPTO-1', 'No Math.random for security values (crypto.getRandomValues used)', !/Math\.random/.test(html) && /crypto\.getRandomValues/.test(html));
   rec('AUTH-2', 'Passkey: user verification required + platform authenticator', /userVerification: 'required'/.test(html) && /authenticatorAttachment: 'platform'/.test(html));
   rec('CODE-4', 'HTML escaping helper covers & < > "', /function esc\(s\)\{[^}]*&amp;[^}]*&lt;[^}]*&gt;[^}]*&quot;/.test(html));
-  const it = +(srv.match(/var GB_ITER = (\d+)/) || [])[1];
+  const it = +(srv.match(/var GB_ITER = (\d+)/) || [])[1], cIt = +(html.match(/iterations: (\d+)/) || [])[1];
   rec('CRYPTO-1', 'Password hashing: PBKDF2-HMAC-SHA256 with salt', /PBKDF2-HMAC-SHA256/.test(srv) && /gbRandB64_\(24\)/.test(srv));
-  rec('CRYPTO-1', 'PBKDF2 rounds ≥ OWASP 600,000', it >= 600000, it + ' rounds (Apps Script speed limit)', true);
+  rec('CRYPTO-1', 'PBKDF2 rounds ≥ OWASP 600,000 (phone + server)', cIt + it >= 600000 && cIt >= 600000, cIt.toLocaleString('en-US') + ' on the phone (WebCrypto) + ' + it.toLocaleString('en-US') + ' salted on the server');
+  rec('CRYPTO-1', 'Server refuses logins whose password was not stretched on the phone', /if \(!gbPk_\(b\)\) return GB_UPDATE;/.test(srv) && (srv.match(/if \(!gbPk_\(b\)\) return GB_UPDATE;/g) || []).length >= 3);
   rec('AUTH-1', 'Account lockout after 5 wrong passwords + owner email', /GB_LOCK_FAILS = 5/.test(srv) && /your account was locked/.test(srv));
   rec('AUTH-1', 'Constant-time hash compare', /function gbSame_/.test(srv) && /gbSame_\(gbHash_/.test(srv));
   rec('AUTH-1', 'Unknown user costs the same hashing work (no timing leak)', /same effort either way/.test(srv));
@@ -63,7 +65,9 @@ async function mock(page, seen) {
   rec('AUTH-1', 'Reset code hashed, 15 min, 5 tries, single use', /gbSha_\(k \+ ':' \+ code\)/.test(srv) && /tries >= 5/.test(srv) && /a\.reset = null/.test(srv));
   rec('AUTH-1', 'Password rules: ≥8 chars, ≤128, common passwords blocked (SP 800-63B)', /length < 8/.test(srv) && /length > 128/.test(srv) && /GB_COMMON/.test(srv));
   rec('AUTH-1', 'Account creation needs the family code', /gbCodeOk_\(b\.t\)\) return \{ ok: false, error: 'That family code did not work/.test(srv));
-  rec('AUTH-1', '"Username taken" reveals that a username exists', false, 'minor: only usernames, only after the family code check passes', true);
+  rec('AUTH-1', 'Username guessing blocked: account creation rate-limited (10/hour) behind the family code', /gbRate_\('create', 10, 60\)/.test(srv));
+  rec('AUTH-1', 'Email floods blocked: forgot-username / forgot-password rate-limited', (srv.match(/gbRate_\('mail', 20, 60\)/g) || []).length === 2);
+  rec('AUTH-1', 'Login tokens: random, stored hashed, expire (30 days), end on log out and when the family code changes', /GB_SESS_DAYS = 30/.test(srv) && /m\[gbSha_\(tok\)\]/.test(srv) && /s\.cf !== gbSha_\(code\)/.test(srv) && /'sess-end'/.test(srv) && /api:'sess-end'/.test(html));
   const repo = require('child_process').execSync('git -C ' + JSON.stringify(ROOT) + ' grep -nIE "GB-[A-Z0-9]{4}-[A-Z0-9]{4}|(password|secret|token|api_?key)\\s*[:=]\\s*[\'\\"][^\'\\"]{6,}" -- . ":!tests" || true').toString().trim()
     .split('\n').filter(l => l && !/GB-XXXX-XXXX|GB-TEST|placeholder|\^GB-/.test(l) && !/:\d+:\s*(#|\/\/|\*)/.test(l));
   rec('STORAGE-2', 'No secrets committed to the public repo', !repo.length, repo.slice(0, 3).join(' | '));
@@ -73,20 +77,24 @@ async function mock(page, seen) {
   p.on('console', m => { if (/Content Security Policy|Refused/.test(m.text())) errs.push(m.text()); });
   await mock(p, seen);
   await p.goto(base); await p.waitForTimeout(900);
+  rec('AUTH-1', 'App opens on the username & password screen', await p.isVisible('#userForm'));
   rec('AUTH-1', 'Without a code or login, no bill data is shown', !(await p.isVisible('#home')) && !(await p.content()).includes('286.79'));
   await p.fill('#userIn', 'donn'); await p.fill('#passIn', 'wrong-password'); await p.click('#acctGo'); await p.waitForTimeout(600);
   rec('AUTH-1', 'Wrong password gives a generic message and does not open the app', (await p.textContent('#codeErr')).includes('isn’t right') && !(await p.isVisible('#home')));
   rec('AUTH-1', 'Password field is masked, password-manager friendly', (await p.getAttribute('#passIn', 'type')) === 'password' && (await p.getAttribute('#passIn', 'autocomplete')) === 'current-password');
-  await p.fill('#passIn', 'blue kitchen at noon'); await p.click('#acctGo'); await p.waitForTimeout(1200);
+  mock.goodPk = await p.evaluate(async () => { const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode('blue kitchen at noon'), 'PBKDF2', false, ['deriveBits']);
+    return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('gordon-bills/password/v1'), iterations: 600000 }, k, 256)))); });
+  await p.fill('#passIn', 'blue kitchen at noon'); await p.click('#acctGo'); await p.waitForTimeout(2500);
+  rec('STORAGE-1', 'Password never sent to the server (only the stretched value)', !!mock.lastLogin && mock.lastLogin.password === undefined && !JSON.stringify(mock.lastLogin).includes('blue kitchen'));
   if (await p.isVisible('#bioSheet')) await p.click('#bioLater');
   rec('AUTH-1', 'Correct username + password opens the app', await p.isVisible('#home'));
   const store = await p.evaluate(() => Object.assign({}, localStorage));
   const all = JSON.stringify(store) + JSON.stringify(await p.evaluate(() => Object.assign({}, sessionStorage)));
   rec('STORAGE-1', 'Password never stored on the phone', !all.includes('blue kitchen'));
-  rec('STORAGE-1', 'Family code stored on the phone in plain text', !Object.values(store).some(v => String(v).includes(CODE)), 'keys: ' + Object.keys(store).join(', '), true);
+  rec('STORAGE-1', 'Family code not stored on the phone (login token instead)', !Object.values(store).some(v => String(v).includes(CODE)) && /^S\./.test(store.gb_code || ''), 'keys: ' + Object.keys(store).join(', '));
   rec('STORAGE-1', 'Password field cleared after login', (await p.inputValue('#passIn')) === '');
   const pageCodeInUrl = p.url().includes('k=' + CODE);
-  rec('STORAGE-2', 'Family code kept in the address (?k=) for home-screen icons', !pageCodeInUrl, 'by design; protected by no-referrer', true);
+  rec('STORAGE-2', 'Nothing secret in the address after login', !/[?&]k=/.test(p.url()));
   await p.waitForTimeout(1500);
   const cached = await p.evaluate(async () => { const out = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(r.url); return out; });
   rec('STORAGE-2', 'Offline cache holds the app shell only (no bill data / API replies)', cached.length > 0 && !cached.some(u => /macros|api=|script\.google/.test(u)), cached.length + ' cached files');
