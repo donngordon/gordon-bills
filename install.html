@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ie2w6Bquen2oIDjIddnREgvDc6+6YTcNxlA+w3U5/rA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EUm5qgC+NWgGWPkD/Lofnyg1Pe9hxCpRdlJG/QakA78='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Get Gordon Bills</title>
@@ -134,6 +134,7 @@
   </div>
 </div>
 <script>
+  if (window.top !== window.self) { document.documentElement.innerHTML = ''; try { window.top.location.replace(window.location.href); } catch (e) {} throw new Error('framed'); }
 (function(){
   function $(id){ return document.getElementById(id); }
   var ua = navigator.userAgent || '';

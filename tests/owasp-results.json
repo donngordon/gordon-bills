@@ -1,0 +1,230 @@
+[
+  {
+    "ctl": "PLATFORM-2",
+    "name": "CSP present and script hash matches the page",
+    "res": "PASS",
+    "detail": "1 inline script(s)"
+  },
+  {
+    "ctl": "PLATFORM-2",
+    "name": "CSP has object-src 'none'",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "PLATFORM-2",
+    "name": "CSP has base-uri 'none'",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "PLATFORM-2",
+    "name": "CSP has form-action 'none'",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "PLATFORM-2",
+    "name": "CSP has upgrade-insecure-requests",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "PLATFORM-2",
+    "name": "CSP script-src has no unsafe-inline / unsafe-eval",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "NETWORK-1",
+    "name": "connect-src limited to self + Google Apps Script",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "STORAGE-2",
+    "name": "Referrer-Policy no-referrer",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "CODE-3",
+    "name": "No third-party JavaScript",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "CRYPTO-1",
+    "name": "No Math.random for security values (crypto.getRandomValues used)",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-2",
+    "name": "Passkey: user verification required + platform authenticator",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "CODE-4",
+    "name": "HTML escaping helper covers & < > \"",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "CRYPTO-1",
+    "name": "Password hashing: PBKDF2-HMAC-SHA256 with salt",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "CRYPTO-1",
+    "name": "PBKDF2 rounds ≥ OWASP 600,000",
+    "res": "WARN",
+    "detail": "4000 rounds (Apps Script speed limit)"
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Account lockout after 5 wrong passwords + owner email",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Constant-time hash compare",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Unknown user costs the same hashing work (no timing leak)",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Forgot flows never reveal whether an account exists",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Reset code hashed, 15 min, 5 tries, single use",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Password rules: ≥8 chars, ≤128, common passwords blocked (SP 800-63B)",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Account creation needs the family code",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "\"Username taken\" reveals that a username exists",
+    "res": "WARN",
+    "detail": "minor: only usernames, only after the family code check passes"
+  },
+  {
+    "ctl": "STORAGE-2",
+    "name": "No secrets committed to the public repo",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Without a code or login, no bill data is shown",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Wrong password gives a generic message and does not open the app",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Password field is masked, password-manager friendly",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Correct username + password opens the app",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "STORAGE-1",
+    "name": "Password never stored on the phone",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "STORAGE-1",
+    "name": "Family code stored on the phone in plain text",
+    "res": "WARN",
+    "detail": "keys: gb_code, gb_data, gb_feat_acct, gb_user, gb_me"
+  },
+  {
+    "ctl": "STORAGE-1",
+    "name": "Password field cleared after login",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "STORAGE-2",
+    "name": "Family code kept in the address (?k=) for home-screen icons",
+    "res": "WARN",
+    "detail": "by design; protected by no-referrer"
+  },
+  {
+    "ctl": "STORAGE-2",
+    "name": "Offline cache holds the app shell only (no bill data / API replies)",
+    "res": "PASS",
+    "detail": "7 cached files"
+  },
+  {
+    "ctl": "PLATFORM-2",
+    "name": "Injected inline event handlers are blocked by CSP",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "PLATFORM-3",
+    "name": "Content blurred when the app goes to the background",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "PLATFORM-2",
+    "name": "Links opening a new tab use noopener",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "STORAGE-2",
+    "name": "Log out removes code, bills, name, user and fingerprint key",
+    "res": "PASS",
+    "detail": "left: "
+  },
+  {
+    "ctl": "PLATFORM-2",
+    "name": "No CSP violations during normal use",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "PLATFORM-3",
+    "name": "Cannot be shown inside another website (clickjacking)",
+    "res": "PASS",
+    "detail": ""
+  }
+]
