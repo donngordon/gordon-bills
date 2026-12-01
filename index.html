@@ -554,7 +554,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 23<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
+    <div class="ver">GORDON BILLS · VERSION 24<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -697,7 +697,7 @@
 
   $('signOut').onclick = function(e){ e.preventDefault();
     if (isTok(code)) api({ api:'sess-end', t:code }).catch(function(){});   // end this phone's login on the server too
-    sess(false); store(KEY, null); store(CACHE, null); store('gb_me', null); store('gb_user', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
+    sess(false); store('gb_out', '1'); store(KEY, null); store(CACHE, null); store('gb_me', null); store('gb_user', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
     try { history.replaceState(null, '', location.pathname); } catch (x) {}
     $('codeIn').value = ''; gate('Logged out of this phone.'); };
 
@@ -740,7 +740,7 @@
   function acctIn(j){   // logged in with an account: the server hands over this phone's login token
     if (!isTok(j.code) && !/^GB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(String(j.code || ''))) { $('codeErr').textContent = 'Something went wrong — try again.'; return; }
     var wasLocked = locked && !!load(BIO); if (wasLocked) { store(BIO, null); store('gb_bio_no', null); }
-    if (isTok(j.code)) useTok(j.code); else { code = j.code; store(KEY, code); keepCodeInUrl(); }
+    store('gb_out', null); if (isTok(j.code)) useTok(j.code); else { code = j.code; store(KEY, code); keepCodeInUrl(); }
     store('gb_me', j.name || ''); store('gb_user', j.username || '');
     ['passIn','mkPass','rsPass','rsCode'].forEach(function(id){ $(id).value = ''; });
     api({ api:'bills', t:code }).then(function(r){
@@ -943,7 +943,7 @@
       if (!j.ok) { $('codeErr').textContent = j.error || 'That code did not work.'; return; }
       var wasLocked = locked && !!load(BIO); if (wasLocked) { store(BIO, null); store('gb_bio_no', null); }   // fingerprint failed: set it up fresh
       if (ACC) api({ api:'acct-sync', t:c }).catch(function(){});
-      code = c; store(KEY, c); keepCodeInUrl(); swapCode(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; sess(true); show('home'); bioLabel(); hello(); needWho(offerBio);
+      store('gb_out', null); code = c; store(KEY, c); keepCodeInUrl(); swapCode(); D = j.data; store(CACHE, JSON.stringify(D)); renderHome(); checkProof(); locked = false; sess(true); show('home'); bioLabel(); hello(); needWho(offerBio);
     }).catch(function(){ $('codeGo').disabled = false; $('codeGo').textContent = 'Log in'; $('codeErr').textContent = 'No connection — try again.'; });
   };
 
@@ -1335,7 +1335,8 @@
 
   /* ---------- Start ---------- */
   var m = location.hash.match(/k=([^&]+)/) || location.search.match(/[?&]k=([^&]+)/);
-  if (m) store(KEY, decodeURIComponent(m[1]));
+  if (m && load('gb_out') !== '1') store(KEY, decodeURIComponent(m[1]));   // after an explicit log out, ignore the code baked into the icon's address
+  if (m) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }   // never leave the family code sitting in the address bar
   code = load(KEY) || '';
   keepCodeInUrl();
   var origRender = renderHome;
