@@ -99,7 +99,7 @@ async function run() {
     const state = { D: sampleData(), posts: [], uploads: [], quota: false, errors: [], csp: [], receiptText: '', evidenceOn: opts.evidenceOn !== false, accountsOn: !!opts.accounts, users: {}, mails: [], pings: 0, toks: new Set(), tokN: 0, ended: [] };
     page.on('pageerror', e => state.errors.push(e.message));
     page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) state.csp.push(m.text()); });
-    page.on('dialog', d => d.accept());
+    page.on('dialog', d => { state.errors.push('browser pop-up shown: ' + d.message()); d.accept(); });
     if (!opts.fresh) await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('t_init')) { sessionStorage.setItem('t_init', '1'); sessionStorage.setItem('gb_unlocked', '1'); } } catch (e) {} });
     if (opts.me !== false) await ctx.addInitScript(() => { try { if (!localStorage.getItem('gb_me') && !sessionStorage.getItem('t_noMe')) localStorage.setItem('gb_me', 'Donn'); } catch (e) {} });
     await mockApi(page, state);
@@ -122,7 +122,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 22'), 'version label missing');
+      check((await p.textContent('.ver')).includes('VERSION 23'), 'version label missing');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -140,6 +140,24 @@ async function run() {
       check((await p.textContent('#payErr')).includes('Choose a status'), 'status validation missing');
       await p.click('.st[data-v="Paid"]'); await p.click('#saveBtn');
       check((await p.textContent('#payErr')).includes('Tap who paid'), 'payer validation missing');
+    });
+    await test('Receipt reader: payment arrangement fills amount, date, method, conf # and a note; warns on the wrong bill', prof, async (p, s) => {
+      s.receiptText = fs.readFileSync(path.join(ROOT, 'tests/receipts/pepco-payment-arrangement.txt'), 'utf8');
+      await p.evaluate(() => localStorage.setItem('gb_me', 'Donn'));
+      await p.click('#openList .card[data-key="2026-11|Electric – Pepco"]');
+      await p.setInputFiles('#proofIn', path.join(ROOT, 'icons', 'icon-192.png'));
+      await p.waitForFunction(() => !document.getElementById('proofBox').classList.contains('busy'));
+      check(await p.inputValue('#paidAmt') === '399.61', 'down payment not picked: ' + await p.inputValue('#paidAmt'));
+      check(await p.inputValue('#paidDate') === '2026-11-29', 'date not filled');
+      check(await p.inputValue('#conf') === '5319468006', 'confirmation # on the next line not filled');
+      check(await p.locator('#method .on[data-v="Online / app"]').count() === 1, 'method not set from "bank account"');
+      check(/Payment arrangement.*\$99\.90 installment added to the next bill/.test(await p.inputValue('#notes')), 'plan note missing');
+      check(!(await p.textContent('#proofS')).includes('⚠️'), 'warned on the right bill');
+      await p.goBack(); await p.waitForTimeout(300);
+      await p.click('#openList .card[data-key="2026-11|Gas"]');
+      await p.setInputFiles('#proofIn', path.join(ROOT, 'icons', 'icon-192.png'));
+      await p.waitForFunction(() => !document.getElementById('proofBox').classList.contains('busy'));
+      check((await p.textContent('#proofS')).includes('looks like an Electric receipt'), 'no wrong-bill warning');
     });
     await test('Receipt: amount read automatically, bill marked Paid, proof saved', prof, async (p, s) => {
       s.receiptText = 'PEPCO\nPayment Confirmation\nConfirmation #: PX48213\nAccount 1234-5678\nPrevious balance $500.00\nPayment amount\n$388.30\nPaid with Zelle on 11/19/2026';

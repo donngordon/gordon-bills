@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZYlJbxjdQxSkBy9XyHvk5u0TdPMvnUs5JeoTZZdOcu8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KeQg2jU0E8vL5x9udIpoB3oFLhce0SpGmln2DthT/Ak='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -554,7 +554,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 22<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
+    <div class="ver">GORDON BILLS · VERSION 23<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -696,7 +696,6 @@
   }
 
   $('signOut').onclick = function(e){ e.preventDefault();
-    if (window.confirm && !window.confirm('Log out of Gordon Bills on this phone? You will need to log in again.')) return;
     if (isTok(code)) api({ api:'sess-end', t:code }).catch(function(){});   // end this phone's login on the server too
     sess(false); store(KEY, null); store(CACHE, null); store('gb_me', null); store('gb_user', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
     try { history.replaceState(null, '', location.pathname); } catch (x) {}
@@ -1122,31 +1121,87 @@
   function proofLines(b){ return ((b && b.notes) || '').split(/\n/).map(function(l){ var m = l.match(/^📎\s*Receipt\s·\s(.+?)\s·\s(.+?)\s—\s(\S+)\s*$/); return m && DRIVE.test(m[3]) ? { who:m[1], when:m[2], url:m[3] } : null; }).filter(Boolean); }
   function renderProofs(b){ var el = $('proofs'), list = other ? [] : proofLines(b);
     el.innerHTML = list.map(function(p){ return '<div>📎 Receipt from ' + esc(p.who) + ' · ' + esc(p.when) + ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">View</a></div>'; }).join(''); }
-  /* Pick the payment amount out of the receipt text */
+  /* ---------- Receipt reader: works for every bill (screenshots, emails, PDFs) ---------- */
+  function rcLines(text){ return String(text || '').replace(/\r/g, '').split('\n').map(function(l){ return l.trim(); }); }
+  /* Pick the amount that was actually paid (not balances, fees, or future installments) */
   function findAmount(text, b){
-    var lines = String(text || '').split(/\r?\n/), best = null, target = b ? owe(b) : 0, full = b ? (b.amount || 0) : 0;
+    var lines = rcLines(text), best = null, target = b ? owe(b) : 0, full = b ? (b.amount || 0) : 0;
     lines.forEach(function(l, i){
-      var re = /(\$\s?)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{2})?(?![\d,])/g, m, ctx = (lines[i-1] || '') + ' ' + l;
+      var re = /(\$\s?)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{2})?(?![\d,])/g, m, ctx = (lines[i-1] || '') + ' ' + l, after = l + ' ' + (lines[i+1] || '');
       while ((m = re.exec(l))) {
         if (!m[1] && !m[3]) continue;                                   // needs a $ or cents to look like money
         if (/\d[\/\-]$/.test(l.slice(0, m.index))) continue;           // part of a date
+        if (/(ending in|account|acct|#)\s*$/i.test(l.slice(0, m.index))) continue;   // account numbers
         var v = Number(m[2].replace(/,/g, '') + (m[3] || '')); if (!(v > 0) || v > 100000) continue;
         var sc = m[1] ? 2 : 0;
-        if (/(paid|payment|total|sent|charged|debited|amount)/i.test(ctx)) sc += 3;
-        if (/(amount paid|payment amount|total paid|you paid|you sent|paid amount|payment of)/i.test(ctx)) sc += 3;
+        if (/(paid|payment|total|sent|charged|debited|amount|processed|received)/i.test(ctx)) sc += 3;
+        if (/(amount paid|payment amount|total paid|you paid|you sent|paid amount|payment of|down payment|amount charged|amount debited|payment total)/i.test(ctx)) sc += 3;
+        if (/(scheduled for|has been (paid|processed|received|scheduled)|was (paid|processed|successful)|thank you for your payment|payment (successful|complete|confirmed))/i.test(after)) sc += 2;
         if (/(due|balance|previous|minimum|remaining|fee|tax|subtotal|credit limit|available|statement)/i.test(l) && !/paid|payment|sent/i.test(l)) sc -= 4;
+        if (/(will be added|added to your next|next bill|future|upcoming|installments? (of|payment)|monthly installment|remaining balance|new balance)/i.test(after)) sc -= 6;   // not paid yet
         if (target && Math.abs(v - target) < 0.005) sc += 2; else if (full && Math.abs(v - full) < 0.005) sc += 1;
         if (!best || sc > best.s || (sc === best.s && v > best.v)) best = { v:v, s:sc };
       }
     });
     return best && best.s > 0 ? best.v : 0;
   }
-  function findConf(text){ var re = /(?:confirmation|conf\.?|reference|ref\.?|transaction|trans\.?)[ \t]*(?:#|no\.?|number|id|code)?[ \t]*[:#]?[ \t]*([A-Z0-9][A-Z0-9\-]{4,24})/gi, m;
-    while ((m = re.exec(String(text || '')))) if (/\d/.test(m[1])) return m[1];
+  /* Confirmation / reference number — also when the number is on the line under the label */
+  function findConf(text){
+    var re = /(?:confirmation|conf\.?|reference|ref\.?|transaction|trans\.?|receipt|payment id|trace)[ \t]*(?:#|no\.?|number|num|id|code)?[ \t]*[:#]?\s*([A-Z0-9][A-Z0-9\-]{4,24})/gi, m;
+    while ((m = re.exec(String(text || '')))) { if (/\d/.test(m[1]) && !/^\d{1,2}[\/\-]\d/.test(m[1])) return m[1]; re.lastIndex = m.index + m[0].length - m[1].length; }   // a word, not a number: look again from there
     return ''; }
-  function findMethod(text){ var t = String(text || ''), map = [[/zelle/i,'Zelle'],[/autopay|auto-pay|automatic payment/i,'AutoPay'],[/venmo/i,'Venmo'],[/cash app|cashapp/i,'Cash App'],[/check\s*(no|#)/i,'Check']];
+  /* The date the payment was made or scheduled (not the due date) */
+  var MON = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, sept:9, oct:10, nov:11, dec:12 };
+  function findDate(text){
+    var lines = rcLines(text), best = null;
+    lines.forEach(function(l, i){
+      var ctx = (lines[i-1] || '') + ' ' + l, re = /\b(?:(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})|(\d{4})-(\d{2})-(\d{2})|([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4}))\b/g, m;
+      while ((m = re.exec(l))) {
+        var y, mo, d;
+        if (m[1]) { mo = +m[1]; d = +m[2]; y = +m[3]; if (y < 100) y += 2000; }
+        else if (m[4]) { y = +m[4]; mo = +m[5]; d = +m[6]; }
+        else { mo = MON[m[7].slice(0, 4).toLowerCase()] || MON[m[7].slice(0, 3).toLowerCase()]; d = +m[8]; y = +m[9]; }
+        if (!mo || mo > 12 || !d || d > 31 || y < 2000 || y > 2100) continue;
+        var sc = 0;
+        if (/(paid|payment|scheduled|processed|sent|posted|charged|debited|transaction|date of)/i.test(ctx)) sc += 3;
+        if (/(due|statement|bill date|service|period|expires?|next)/i.test(ctx) && !/paid|payment/i.test(l)) sc -= 4;
+        var iso = y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
+        if (!best || sc > best.s) best = { iso:iso, s:sc };
+      }
+    });
+    return best && best.s >= 0 ? best.iso : '';
+  }
+  /* How it was paid, using only the methods the bill tracker offers */
+  function findMethod(text){
+    var t = String(text || ''), map = [[/zelle/i,'Zelle'],[/autopay|auto-pay|automatic payment|recurring payment/i,'AutoPay'],[/bill ?pay/i,'Bank bill pay'],
+      [/debit card|visa debit|debit ending/i,'Debit card'],[/credit card|visa|master ?card|amex|american express|discover/i,'Credit card'],
+      [/check\s*(no|#|number)|paper check|mailed (a )?check/i,'Check'],[/by phone|phone payment|over the phone/i,'Phone'],[/in person|at the counter|walk-?in/i,'In person'],
+      [/bank account|checking|savings|\bach\b|e-?check|routing/i,'Online / app'],[/venmo|cash ?app|paypal/i,'Other']];
     for (var i = 0; i < map.length; i++) if (map[i][0].test(t) && D.methods.indexOf(map[i][1]) >= 0) return map[i][1];
     return ''; }
+  /* Which bill this receipt is for (to warn when it was attached to a different bill) */
+  var BILLERS = [[/pepco|exelon|potomac electric|electric/i, /pepco|electric/i], [/washington gas|\bwgl\b|natural gas|\bgas\b/i, /^gas|gas\b/i],
+    [/wssc|dc water|water|sewer/i, /water/i], [/mortgage|escrow|principal|loan servic|mr\.? cooper|rocket|wells fargo home/i, /mortgage/i]];
+  function findBiller(text){
+    var t = String(text || ''), types = (D.billTypes || []).map(function(x){ return x.name; });
+    for (var i = 0; i < BILLERS.length; i++) if (BILLERS[i][0].test(t)) { var hit = types.filter(function(n){ return BILLERS[i][1].test(n); })[0]; if (hit) return hit; }
+    var other = types.filter(function(n){ var w = (info(n).short || n).toLowerCase(); return w.length > 3 && t.toLowerCase().indexOf(w) >= 0; })[0];
+    return other || '';
+  }
+  /* Payment plans / installments: say what is still to come, without counting it as paid */
+  function findPlan(text, paid){
+    var t = String(text || '').replace(/\s+/g, ' '), out = [];
+    if (/payment arrangement|payment plan|installment/i.test(t)) out.push(/payment arrangement/i.test(t) ? 'Payment arrangement' : 'Payment plan');
+    var inst = t.match(/installment[^$]{0,40}\$\s?([\d,]+\.\d{2})[^.]{0,60}(next bill|each month|monthly)/i);
+    if (inst && Number(inst[1].replace(/,/g, '')) !== paid) out.push('$' + inst[1] + ' installment ' + (/next bill/i.test(inst[2]) ? 'added to the next bill' : 'each month'));
+    if (/scheduled for/i.test(t)) out.push('scheduled payment');
+    return out.length ? out.join(' · ') : '';
+  }
+  /* Read everything at once */
+  function readReceipt(text, b){
+    var amt = findAmount(text, b);
+    return { amount: amt, date: findDate(text), conf: findConf(text), method: findMethod(text), biller: findBiller(text), plan: findPlan(text, amt) };
+  }
   function readFile(file){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(String(r.result)); }; r.onerror = no; r.readAsDataURL(file); }); }
   function shrink(dataUrl){ return new Promise(function(ok){ var img = new Image();     // smaller upload, still sharp enough to read
     img.onload = function(){ try { var k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
@@ -1170,13 +1225,17 @@
       proofBusy = false;
       if (!j || !j.ok || !DRIVE.test(String(j.url || ''))) { proofUi('bad', 'Receipt not attached', (j && j.error) || 'Could not save the receipt. You can still record the payment.'); $('proofIn').value = ''; return; }
       proof = { url: j.url, name: j.name || file.name };
-      var amt = findAmount(j.text, b), conf = findConf(j.text), meth = findMethod(j.text);
+      var r = readReceipt(j.text, b), got = [];
       if (!payer && D.people.indexOf(load('gb_me') || '') >= 0) setPayer(load('gb_me'));
-      if (conf && !$('conf').value) $('conf').value = conf;
-      if (meth && !method) setMethod(meth);
-      if (amt) { $('paidAmt').value = amt.toFixed(2); onAmt();
-        proofUi('good', proof.name, 'Found ' + money(amt) + ' — filled in below' + (status ? ' · ' + status : '') + '. Check it, then Save.'); }
-      else { $('paidAmt').focus(); proofUi('good', proof.name, 'Attached ✓ — no amount found on it, so please type it below.'); }
+      if (r.conf && !$('conf').value) { $('conf').value = r.conf; got.push('conf # ' + r.conf); }
+      if (r.method && !method) { setMethod(r.method); got.push(r.method); }
+      if (r.date && !$('paidDate').value) { $('paidDate').value = r.date; got.push('paid ' + niceDate(r.date)); }
+      if (r.plan) { var nt = $('notes'), line = 'From receipt: ' + r.plan + (r.conf ? ' (conf # ' + r.conf + ')' : '');
+        if (nt.value.indexOf(line) < 0) nt.value = (nt.value ? nt.value.replace(/\s+$/, '') + '\n' : '') + line; got.push(r.plan); }
+      var warn = (!other && r.biller && cur.bill && r.biller !== cur.bill) ? ' ⚠️ This looks like ' + (/^[aeiou]/i.test(info(r.biller).short) ? 'an ' : 'a ') + info(r.biller).short + ' receipt — you’re on ' + info(cur.bill).short + '.' : '';
+      if (r.amount) { $('paidAmt').value = r.amount.toFixed(2); onAmt();
+        proofUi(warn ? 'bad' : 'good', proof.name, 'Found ' + money(r.amount) + (got.length ? ' · ' + got.join(' · ') : '') + ' — filled in below' + (status ? ' · ' + status : '') + '. Check it, then Save.' + warn); }
+      else { $('paidAmt').focus(); proofUi(warn ? 'bad' : 'good', proof.name, 'Attached ✓ — no amount found on it, so please type it below.' + (got.length ? ' Filled in: ' + got.join(' · ') + '.' : '') + warn); }
     }).catch(function(){ proofBusy = false; $('proofIn').value = ''; proofUi('bad', 'Receipt not attached', 'No connection — try again. You can still record the payment.'); });
   };
 
@@ -1288,7 +1347,7 @@
     else { show('home'); refresh(false); }
   }
   $('bioToggle').onclick = function(e){ e.preventDefault();
-    if (load(BIO)) { if (!window.confirm || window.confirm('Turn off fingerprint unlock on this phone?')) { store(BIO, null); store('gb_bio_no', '1'); bioLabel(); toast('Fingerprint unlock is off'); } }
+    if (load(BIO)) { store(BIO, null); store('gb_bio_no', '1'); bioLabel(); toast('Fingerprint unlock is off — tap again to turn it back on'); }
     else bioEnroll(); };
   bioLabel();
   if (!code) gate();
