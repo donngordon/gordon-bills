@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/B53BstWc133a+x3iyG1OgfUdwmnTQXgpMvmqAbHGU8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7jIrQuJCf7zKx4D2FExvGR03mDtAu8MCUeVYbpMh3bU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gordon Bills</title>
@@ -14,10 +14,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/playfair-display-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/lato-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face{font-family:'Playfair Display';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/playfair-display-latin-500-normal.woff2) format('woff2')}
+  @font-face{font-family:'Playfair Display';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/playfair-display-latin-600-normal.woff2) format('woff2')}
+  @font-face{font-family:'Playfair Display';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/playfair-display-latin-700-normal.woff2) format('woff2')}
+  @font-face{font-family:'Playfair Display';font-style:italic;font-weight:500;font-display:swap;src:url(fonts/playfair-display-latin-500-italic.woff2) format('woff2')}
+  @font-face{font-family:'Lato';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/lato-latin-400-normal.woff2) format('woff2')}
+  @font-face{font-family:'Lato';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/lato-latin-700-normal.woff2) format('woff2')}
+  @font-face{font-family:'Lato';font-style:normal;font-weight:900;font-display:swap;src:url(fonts/lato-latin-900-normal.woff2) format('woff2')}
   :root{
     --ink:#0E1A2B; --ink2:#1B2A42; --gold:#B8975A; --gold2:#C9A668; --goldDeep:#8E713C;
     --champ:#F4EEE3; --ivory:#FBF8F2; --text:#1F1B16; --muted:#6E6658; --line:#E8E1D4;
@@ -316,6 +322,88 @@
   }
   @media (prefers-reduced-motion:reduce){.gcard,.fpbig .ring{animation:none}}
 
+  /* ---------- Luxe finish (v25): metallic gold, hairlines, lining figures, gold line icons ---------- */
+  :root{--goldDeep:#7D6233; --foil:linear-gradient(180deg,#DCC08A 0%,#C6A466 46%,#A7854A 100%); --hair:linear-gradient(90deg,transparent,rgba(201,166,104,.9),transparent)}
+  .hero .big,.amt,.phero .a,.money input,.money span,.tabs3 button b,.owners .on{font-variant-numeric:lining-nums tabular-nums}
+  /* Header and balance read as one deep-navy panel, finished with a gold hairline */
+  .top{border-bottom:0;background:radial-gradient(520px 260px at 100% -40%,rgba(201,166,104,.16),transparent 70%),var(--ink)}
+  .top:after,.hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--hair)}
+  #home .top:after{display:none}
+  #home .top{background:var(--ink)}
+  #home .hero{margin-top:0;background:linear-gradient(180deg,var(--ink) 0%,#13223A 45%,#1A2C49 100%)}
+  .kick{letter-spacing:4.5px}
+  .title{font-weight:500;letter-spacing:.4px}
+  .iconbtn{border-color:rgba(201,166,104,.5);background:rgba(255,255,255,.03);backdrop-filter:blur(4px)}
+  .hero{position:relative;background:linear-gradient(180deg,var(--ink) 0%,#172842 100%);padding-bottom:34px}
+  .hero .lbl{letter-spacing:4px}
+  .hero .big{font-weight:500;letter-spacing:-.5px;margin-top:10px}
+  .hero .big .d{font-size:.5em;vertical-align:.72em;margin-right:4px;color:var(--gold2);letter-spacing:0}
+  .hero .big .c{font-size:.46em;vertical-align:.86em;margin-left:3px;color:#E3D3B1;letter-spacing:.5px}
+  /* Metallic gold on every gold button */
+  .gold,.inst .go,.upd .go,.back{background:var(--foil);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(90,66,28,.28),0 12px 26px -8px rgba(142,113,60,.6)}
+  .gold{letter-spacing:1px;font-size:16.5px}
+  .gold:active,.inst .go:active,.back:active{filter:brightness(.96);transform:translateY(1px)}
+  /* Bill cards: ivory paper, fine border, navy coin with a gold line icon */
+  .card{border:1px solid rgba(226,216,196,.75);box-shadow:0 1px 1px rgba(14,26,43,.04),0 14px 30px -12px rgba(14,26,43,.16);padding:16px 16px 16px 14px}
+  .tile{border-radius:50%;background:radial-gradient(circle at 35% 25%,#253B60,var(--ink) 75%);border:0;box-shadow:inset 0 0 0 1px rgba(201,166,104,.55),0 6px 14px -4px rgba(14,26,43,.35)}
+  .tile svg{width:22px;height:22px;stroke:var(--gold2);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .nm{font-weight:600;letter-spacing:.1px}
+  .amt{font-weight:600}
+  .pill{font-size:10.5px;padding:4px 10px}
+  .sech h2{font-weight:500;letter-spacing:.2px}
+  .tabs3{border-color:rgba(226,216,196,.9)}
+  .tabs3 button.on{background:linear-gradient(180deg,#1B2A42,var(--ink));color:var(--gold2);box-shadow:inset 0 -1px 0 rgba(201,166,104,.6)}
+  .ver{font-size:12px;letter-spacing:2px}
+  /* Payment screen */
+  .phero{border:1px solid rgba(226,216,196,.75);box-shadow:0 18px 40px -14px rgba(14,26,43,.25)}
+  .phero:before{content:"";position:absolute;left:24%;right:24%;top:0;height:2px;border-radius:2px;background:var(--hair)}
+  .phero .a{font-weight:500}
+  .st{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px}
+  .st i{display:block;width:11px;height:11px;border-radius:50%;margin:0;font-size:0;box-shadow:0 0 0 4px rgba(14,26,43,.05)}
+  .st.on{background:#FBF5EA;border-color:var(--gold)}
+  .chip.on{background:linear-gradient(180deg,#1B2A42,var(--ink));color:#fff;box-shadow:inset 0 -1px 0 rgba(201,166,104,.6)}
+  .proofbtn .ic{background:radial-gradient(circle at 35% 25%,#253B60,var(--ink) 75%);border-radius:50%;box-shadow:inset 0 0 0 1px rgba(201,166,104,.55)}
+  .proofbtn .ic svg{width:20px;height:20px;stroke:var(--gold2);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .upd .spark svg{width:22px;height:22px;stroke:var(--gold2);fill:none;stroke-width:1.6;stroke-linecap:round}
+  .conv .acts .solid{background:linear-gradient(180deg,#1B2A42,var(--ink));color:var(--gold2);box-shadow:inset 0 -1px 0 rgba(201,166,104,.6)}
+  .done .ring{box-shadow:0 0 0 8px rgba(201,166,104,.08),0 0 40px rgba(201,166,104,.25)}
+  /* Sign-in screen */
+  .brand .bn{font-weight:500;letter-spacing:.5px}
+  .brand .bk{font-size:12px;letter-spacing:4px}
+  .gcard h1{font-weight:500;letter-spacing:.3px}
+  .gcard .paste{display:flex;align-items:center;justify-content:center;gap:8px}
+  .gcard .paste .pi{width:18px;height:18px;stroke:var(--goldDeep);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .login{background:linear-gradient(180deg,#22365A 0%,#14233B 55%,var(--ink) 100%);box-shadow:0 14px 28px -10px rgba(14,26,43,.5),inset 0 1px 0 rgba(255,255,255,.08),inset 0 -2px 0 rgba(201,166,104,.7);letter-spacing:.8px}
+  .divider{color:#6E6658;font-size:12px;letter-spacing:3px}
+  .fine{font-size:12.5px;color:#6E6658}
+  .fine b{color:#4F483D}
+
+  /* Accounts console */
+  .scard.adm{max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .admhd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .admk{font-size:11px;letter-spacing:3.5px;text-transform:uppercase;color:var(--goldDeep);font-weight:700}
+  .adm h3{font-size:26px;font-weight:500;margin-top:4px}
+  .admx{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:24px;line-height:1;color:var(--ink);cursor:pointer}
+  .admsum{margin:14px 0 4px;font-size:13.5px;color:var(--muted)} .admsum b{color:var(--ink)}
+  .acard{background:#fff;border:1px solid rgba(226,216,196,.8);border-radius:18px;padding:14px;margin-top:12px;box-shadow:0 10px 24px -14px rgba(14,26,43,.25)}
+  .acx{display:flex;gap:12px;align-items:flex-start}
+  .acoin{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:20px;color:var(--gold2);background:radial-gradient(circle at 35% 25%,#253B60,var(--ink) 75%);box-shadow:inset 0 0 0 1px rgba(201,166,104,.55)}
+  .acm{flex:1;min-width:0}
+  .acn{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--ink);line-height:1.3}
+  .acu{font-size:12.5px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+  .admb{display:inline-block;vertical-align:middle;margin-left:4px;font-family:var(--sans);font-size:10px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--champ);color:#5E5749}
+  .admb-m{background:#F7EEDB;color:#7D6233} .admb-r{background:#F5E1E3;color:#8C2F39}
+  .acacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .acacts button{border:1.5px solid var(--line);background:var(--ivory);border-radius:999px;padding:9px 13px;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
+  .acacts button:disabled{opacity:.6}
+  .acacts .danger{border-color:#E7C9CD;background:#FBF1F2;color:#8C2F39}
+  .admaddbtn{display:block;margin-top:16px;width:100%;padding:15px;border-radius:16px;border:1.5px dashed var(--gold);background:#fff;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
+  .admform{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:4px 16px 14px}
+  .admft{font-family:var(--serif);font-size:19px;color:var(--ink);margin-top:12px}
+  .admform small{text-transform:none;letter-spacing:0}
+  .admnote{font-size:12.5px;color:var(--muted);line-height:1.45;margin:12px 0 0}
+  .adm .err{min-height:0}
+
   /* Success overlay */
   .done{position:fixed;inset:0;background:rgba(14,26,43,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;color:#fff;text-align:center;padding:30px;animation:fade .2s ease}
   .done .ring{width:96px;height:96px;border-radius:50%;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
@@ -367,7 +455,7 @@
       <label class="vh" for="codeIn">Family code</label>
       <input id="codeIn" placeholder="GB-XXXX-XXXX" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" inputmode="text">
       <div class="biorow">
-        <button class="fpbtn" id="bioSmall" type="button" aria-label="Unlock with fingerprint or face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/><path d="M3.6 9.6A8.6 8.6 0 0 1 12 2.6c1.6 0 3.2.4 4.5 1.2"/><path d="M8.3 18.6c.7-1.4 1.1-3.1 1.1-5"/></svg></button>
+        <button class="fpbtn" id="bioSmall" type="button" aria-label="Unlock with fingerprint or Face ID"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/><path d="M3.6 9.6A8.6 8.6 0 0 1 12 2.6c1.6 0 3.2.4 4.5 1.2"/><path d="M8.3 18.6c.7-1.4 1.1-3.1 1.1-5"/></svg></button>
         <span class="or">or</span>
         <div class="biohint" id="bioHint">Tap the fingerprint to turn it on, or hold it down to approve it.</div>
       </div>
@@ -380,7 +468,7 @@
       </div>
       <button class="login" id="codeGo">Log in</button>
       <div class="divider"><span>OR</span></div>
-      <button class="paste" id="codePaste" type="button"><span aria-hidden="true">📋</span> Paste code from the email</button>
+      <button class="paste" id="codePaste" type="button"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4.5" width="10" height="3" rx="1"/><path d="M15 6h2.5A1.5 1.5 0 0 1 19 7.5v12a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-12A1.5 1.5 0 0 1 6.5 6H9"/></svg> Paste code from the email</button>
       <button class="linkbtn hide" id="toUser" type="button">Log in with username &amp; password</button>
       </div>
 
@@ -392,13 +480,13 @@
         <div class="links"><button type="button" class="linkbtn sm" id="fuBtn">Forgot username?</button><button type="button" class="linkbtn sm" id="fpBtn">Forgot password?</button></div>
         <button class="login" id="acctGo" type="submit">Log in</button>
         <div class="biorow">
-        <button class="fpbtn" id="bioSmall2" type="button" aria-label="Unlock with fingerprint or face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/><path d="M3.6 9.6A8.6 8.6 0 0 1 12 2.6c1.6 0 3.2.4 4.5 1.2"/><path d="M8.3 18.6c.7-1.4 1.1-3.1 1.1-5"/></svg></button>
+        <button class="fpbtn" id="bioSmall2" type="button" aria-label="Unlock with fingerprint or Face ID"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/><path d="M3.6 9.6A8.6 8.6 0 0 1 12 2.6c1.6 0 3.2.4 4.5 1.2"/><path d="M8.3 18.6c.7-1.4 1.1-3.1 1.1-5"/></svg></button>
         <span class="or">or</span>
         <div class="biohint" id="bioHint2">Tap the fingerprint to turn it on, or hold it down to approve it.</div>
         </div>
         <div class="divider"><span>NEW HERE?</span></div>
         <button class="paste" id="mkBtn" type="button">Create your account</button>
-        <button class="linkbtn" id="toCode" type="button">Use the family code instead</button>
+        <button class="linkbtn hide" id="toCode" type="button">Use the family code instead</button>
       </form>
 
       <form id="mkForm" class="af hide" novalidate>
@@ -444,16 +532,16 @@
 
       <div class="okmsg hide" id="siOk" role="status"></div>
       <div class="err" id="codeErr" role="alert"></div>
-      <p class="only">Only the <b>Gordon family</b> can open this.<br>Need the family code? It’s in the Gordon Bills email.</p>
+      <p class="only" id="siOnly">Only the <b>Gordon family</b> can open this.<br>Need the family code? It’s in the Gordon Bills email.</p>
     </div>
     <div id="unlock" class="hide">
       <h1 id="unlockT">Welcome back</h1>
       <p class="gsub">Gordon Bills is locked on this phone.</p>
       <button class="fpbig" id="bioGo" type="button"><span class="ring"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/><path d="M3.6 9.6A8.6 8.6 0 0 1 12 2.6c1.6 0 3.2.4 4.5 1.2"/><path d="M8.3 18.6c.7-1.4 1.1-3.1 1.1-5"/></svg></button>
-      <div class="tap" id="bioMsg">Tap to unlock with fingerprint or face</div>
+      <div class="tap" id="bioMsg">Tap to unlock with fingerprint or Face ID</div>
       <button class="linkbtn" id="useCode" type="button">Use family code instead</button>
     </div>
-    <div class="fine"><b>Private household app.</b> Bill details only open with our family code. Wrong codes are locked out after 20 tries and we both get an alert.</div>
+    <div class="fine" id="siFine"><b>Private household app.</b> Bill details only open with our family code. Wrong codes are locked out after 20 tries and we both get an alert.</div>
     <div class="inst hide" id="instGate">
       <img src="icons/icon-192.png" alt="Gordon Bills icon">
       <div class="tx"><div class="t1">Get the app</div><div class="t2">Install with its own icon.</div></div>
@@ -467,12 +555,33 @@
   <div class="scard acsc">
     <div class="owners me"><div class="acav" id="acctAv">G</div>
       <div><div class="ok">Signed in as</div><div class="on" id="acctT">Gordon Bills</div><div class="ms" id="acctSub">On this phone</div></div></div>
-    <button class="acrow hide" id="acctLock" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><circle cx="12" cy="15.5" r="1.3"/></svg></span><span><b>Lock now</b><small>Open again with your fingerprint or face</small></span></button>
+    <button class="acrow hide" id="acctLock" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><circle cx="12" cy="15.5" r="1.3"/></svg></span><span><b>Lock now</b><small>Open again with fingerprint or Face ID</small></span></button>
     <button class="acrow hide" id="acctBio" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/></svg></span><span><b id="acctBioT">Fingerprint / face unlock</b><small id="acctBioS">Off</small></span></button>
-    <button class="acrow" id="acctUpd" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg></span><span><b>Check for updates</b><small id="acctVer">Version 11</small></span></button>
+    <button class="acrow hide" id="acctAdm" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.6.6 2.7 2.2 3 4.7"/></svg></span><span><b>Manage accounts</b><small>Add people, unlock, reset passwords</small></span></button>
+    <button class="acrow" id="acctUpd" type="button"><span class="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg></span><span><b>Check for updates</b><small id="acctVer">Version 25</small></span></button>
     <button class="acout" id="acctOut" type="button">Log out of this phone</button>
     <button class="linkbtn" id="acctSwitch" type="button">Not you? Switch person</button>
     <button class="linkbtn" id="acctClose" type="button">Close</button>
+  </div>
+</div>
+
+<!-- Accounts console (household manager) -->
+<div class="sheet hide" id="admSheet" role="dialog" aria-modal="true" aria-labelledby="admT">
+  <div class="scard adm">
+    <div class="admhd"><div><div class="admk">Household manager</div><h3 id="admT">Accounts console</h3></div><button class="admx" id="admClose" type="button" aria-label="Close">&times;</button></div>
+    <div class="admsum" id="admSum">Loading accounts…</div>
+    <div id="admList"></div>
+    <button class="admaddbtn hide" id="admAddBtn" type="button">+ Add a person</button>
+    <form id="admAdd" class="f admform hide" novalidate>
+      <div class="admft">Add a person</div>
+      <label for="admName">First name</label><input id="admName" autocomplete="off" placeholder="e.g. Ashley">
+      <label for="admUser">Username</label><input id="admUser" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. ashley.gordon">
+      <label for="admEmail">Email <small>— their invitation goes here</small></label><input id="admEmail" type="email" inputmode="email" autocomplete="off" autocapitalize="none">
+      <p class="admnote">They get an email with their username, then set their own password in the app with <b>Forgot password?</b>. Nobody else ever sees it.</p>
+      <button class="login" id="admAddGo" type="submit">Send invitation</button>
+      <button class="linkbtn" id="admAddCancel" type="button">Cancel</button>
+    </form>
+    <div class="err" id="admErr" role="alert"></div>
   </div>
 </div>
 
@@ -490,7 +599,7 @@
 <div class="sheet hide" id="bioSheet">
   <div class="scard biosc">
     <div class="fpbig static"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.2c0 1.9-.6 3.6-1.7 5"/><path d="M8.6 9.4A4 4 0 0 1 16 11.2v2.3c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.6c.3-1.3.5-2.7.5-4.4a6 6 0 0 1 9.7-4.7"/><path d="M18 9.3c.3.6.4 1.2.5 1.9v2.3c0 1.5-.2 3-.5 4.4"/><path d="M3.6 9.6A8.6 8.6 0 0 1 12 2.6c1.6 0 3.2.4 4.5 1.2"/><path d="M8.3 18.6c.7-1.4 1.1-3.1 1.1-5"/></svg></div>
-    <h3 id="bioSheetT">Open with your fingerprint or face?</h3>
+    <h3 id="bioSheetT">Open with fingerprint or Face ID?</h3>
     <div class="sub" id="bioSheetS">Next time, Gordon Bills opens with a touch or a glance instead of the family code. It works only on this phone.</div>
     <button class="login" id="bioOn" type="button">Turn on</button>
     <button class="linkbtn" id="bioLater" type="button">Not now</button>
@@ -498,7 +607,7 @@
 </div>
 
 <!-- New version banner -->
-<button class="upd hide" id="upd"><span class="spark">✨</span><span><b>New update ready</b><small>Tap to get the newest Gordon Bills</small></span><span class="go">Update</span></button>
+<button class="upd hide" id="upd"><span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span><span><b>New update ready</b><small>Tap to get the newest Gordon Bills</small></span><span class="go">Update</span></button>
 
 <!-- Ask a question -->
 <div class="sheet hide ask" id="askSheet">
@@ -554,7 +663,7 @@
       <section class="col" id="colUp"><div class="sech"><h2>Coming up</h2><span>Next 45 days</span></div>
         <div id="upList"></div></section>
     </div>
-    <div class="ver">GORDON BILLS · VERSION 24<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
+    <div class="ver">GORDON BILLS · VERSION 25<br><a href="#" id="checkUpd" style="color:inherit">Check for updates</a> · <a href="#" id="signOut" style="color:inherit">Log out of this phone</a><span class="hide"><br><a href="#" id="bioToggle" style="color:inherit">Turn on fingerprint unlock</a></span></div>
   </div>
   <div class="dock"><div class="in">
     <button class="gold" id="recordBtn">+ Record a payment</button>
@@ -579,7 +688,7 @@
     </div>
 
     <div id="proofSec" class="hide"><div class="lab">Proof of payment</div>
-    <label class="proofbtn" id="proofBox"><span class="ic" aria-hidden="true">📎</span><span><b id="proofT">Add receipt or screenshot</b><small id="proofS">Photo, screenshot or PDF — the amount is read and filled in for you</small></span>
+    <label class="proofbtn" id="proofBox"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m20.5 11.5-8.2 8.2a5.3 5.3 0 0 1-7.5-7.5l8.6-8.6a3.5 3.5 0 0 1 5 5l-8.6 8.6a1.8 1.8 0 0 1-2.5-2.5l7.9-7.9"/></svg></span><span><b id="proofT">Add receipt or screenshot</b><small id="proofS">Photo, screenshot or PDF — the amount is read and filled in for you</small></span>
       <input id="proofIn" class="vh" type="file" accept="image/*,application/pdf"></label>
     <div class="proofs" id="proofs"></div></div>
 
@@ -620,7 +729,6 @@
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbzk4y9Djrjj2gFKm6fz4DwHKQi6lYaM0-32JL9je1rNfHRpxECRSne5tpWM5h80ZsCa/exec';
   var KEY = 'gb_code', CACHE = 'gb_data';
-  var ICON = {'Unpaid':'⏳','Paid':'✅','Partial':'🟠','Past due':'🔴','Carried over':'↪️'};
   var COLOR = {'Unpaid':['#F7EEDB','#8A5F0E'],'Paid':['#E4EFE8','#2F6B4F'],'Partial':['#F6E6DA','#A4572B'],'Past due':['#F5E1E3','#8C2F39'],'Carried over':['#ECEDEF','#5B6472']};
   var D = null, code = '', cur = null, other = false, status = '', method = '', payer = '', proof = null, proofBusy = false, proofOn = false;
   function $(id){ return document.getElementById(id); }
@@ -637,6 +745,32 @@
   function label(mk){ return new Date(+mk.slice(0,4), +mk.slice(5,7)-1, 1).toLocaleDateString('en-US',{month:'short',year:'numeric'}); }
   function col(s){ return COLOR[s] || ['#ECEDEF','#5B6472']; }
   function info(name){ var t = (D.billTypes || []).filter(function(b){ return b.name === name; })[0]; return t || {name:name, short:name, icon:'🧾'}; }
+  /* Gold line icons for each bill (in place of emoji), picked from the bill's name or its emoji */
+  var GLYPH = {
+    bolt:'<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/>',
+    flame:'<path d="M12 21.5c3.9 0 6.8-2.7 6.8-6.6 0-3.1-1.9-5.5-3.5-7.2-.3 1.9-1.3 3.3-2.5 3.8.6-3.4-.4-6.7-3.1-9.2.2 3.3-1.5 5.4-2.9 7.4-1 1.4-1.6 3.1-1.6 5.3 0 3.9 2.9 6.5 6.8 6.5z"/><path d="M12 21.5c-1.6 0-2.9-1.2-2.9-3 0-1.8 1.5-3 2.3-4.2.6 1.1 1.4 1.5 2.1 1.5.6.9 1.4 1.6 1.4 2.7 0 1.8-1.3 3-2.9 3z"/>',
+    home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/><path d="M10 21v-6h4v6"/>',
+    drop:'<path d="M12 2.5S5.5 9.6 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 9.6 12 2.5 12 2.5z"/>',
+    wifi:'<path d="M2.5 8.5a14 14 0 0 1 19 0"/><path d="M5.5 12a9.5 9.5 0 0 1 13 0"/><path d="M8.7 15.4a5 5 0 0 1 6.6 0"/><circle cx="12" cy="19" r="1"/>',
+    phone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    car:'<path d="M5 12 6.8 7a2 2 0 0 1 1.9-1.4h6.6A2 2 0 0 1 17.2 7L19 12"/><rect x="3" y="12" width="18" height="5" rx="1.5"/><path d="M5.5 17v2M18.5 17v2"/><circle cx="7.5" cy="14.5" r=".6"/><circle cx="16.5" cy="14.5" r=".6"/>',
+    shield:'<path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.6 7.5 10 4.3-1.4 7.5-5.4 7.5-10v-6L12 2.5z"/><path d="m9 12 2 2 4-4"/>',
+    book:'<path d="M2.5 8.5 12 4l9.5 4.5L12 13 2.5 8.5z"/><path d="M6 10.5v4.8c0 1.6 2.7 2.9 6 2.9s6-1.3 6-2.9v-4.8"/><path d="M21.5 8.5V14"/>',
+    card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19M6.5 15h4"/>',
+    tv:'<rect x="2.5" y="4.5" width="19" height="13" rx="2"/><path d="M8 21h8M12 17.5V21"/>',
+    receipt:'<path d="M6 2.5h12v19l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z"/><path d="M9 8h6M9 12h6M9 16h3"/>'
+  };
+  var GLYPH_RULES = [
+    ['bolt', /⚡|electric|pepco|\bpower\b|energy|\bbge\b|dominion/i], ['flame', /🔥|\bgas\b|propane/i],
+    ['drop', /💧|🚰|water|sewer|wssc/i], ['wifi', /📶|🌐|📡|internet|wi-?fi|comcast|xfinity|fios|\bcable\b|broadband/i],
+    ['phone', /📱|☎|phone|mobile|\bcell\b|verizon|t-mobile|at&t/i], ['shield', /🛡|insurance|geico|allstate|state farm|progressive/i],
+    ['car', /🚗|🚙|\bcar\b|\bauto\b|vehicle|toyota|honda|tesla/i], ['book', /📚|🎓|✏|kumon|school|tuition|college|daycare|lesson/i],
+    ['tv', /📺|netflix|hulu|disney|stream|spotify|subscription/i], ['card', /💳|credit|\bcard\b|amex|visa|mastercard|capital one|discover|\bloan\b/i],
+    ['home', /🏠|🏡|mortgage|\brent\b|\bhome\b|house|\bhoa\b|property/i]
+  ];
+  function glyph(name){ var t = info(name), s = (t.icon || '') + ' ' + t.name + ' ' + (t.short || ''), k = 'receipt';
+    for (var i = 0; i < GLYPH_RULES.length; i++) if (GLYPH_RULES[i][1].test(s)) { k = GLYPH_RULES[i][0]; break; }
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + GLYPH[k] + '</svg>'; }
   function owe(b){ return b.status === 'Partial' ? Math.max(0, (b.amount||0) - (b.paidAmt||0)) : (b.amount||0); }
   function dueText(b){ var d = daysTo(b.dueIso);
     if (d === null) return b.amount ? 'Due date not set' : 'Amount not in yet';
@@ -697,7 +831,7 @@
 
   $('signOut').onclick = function(e){ e.preventDefault();
     if (isTok(code)) api({ api:'sess-end', t:code }).catch(function(){});   // end this phone's login on the server too
-    sess(false); store('gb_out', '1'); store(KEY, null); store(CACHE, null); store('gb_me', null); store('gb_user', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
+    sess(false); store('gb_out', '1'); store(KEY, null); store(CACHE, null); store('gb_me', null); store('gb_user', null); store('gb_admin', null); store(BIO, null); store('gb_bio_no', null); code = ''; D = null; locked = false;
     try { history.replaceState(null, '', location.pathname); } catch (x) {}
     $('codeIn').value = ''; gate('Logged out of this phone.'); };
 
@@ -713,7 +847,14 @@
   function siMode(m){
     Object.keys(FORMS).forEach(function(k){ $(FORMS[k]).classList.toggle('hide', k !== m); });
     $('siT').textContent = SI[m][0]; $('siS').textContent = SI[m][1];
-    $('toUser').classList.toggle('hide', !ACC); $('codeErr').textContent = ''; siOk('');
+    $('toUser').classList.toggle('hide', !ACC); $('codeErr').textContent = ''; siOk(''); gateText();
+  }
+  function alt(){ return ACC ? 'your password' : 'the family code'; }
+  function gateText(){   // with accounts: username & password, then fingerprint / Face ID — the family code stays out of sight
+    $('siOnly').innerHTML = ACC ? 'Only the <b>Gordon family</b> can open this.<br>No account yet? Tap <b>Create your account</b>.' : 'Only the <b>Gordon family</b> can open this.<br>Need the family code? It’s in the Gordon Bills email.';
+    $('siFine').innerHTML = ACC ? '<b>Private household app.</b> Log in with your own username and password, then open it with fingerprint or Face ID on this phone. 5 wrong passwords lock an account for 15 minutes and email its owner.'
+      : '<b>Private household app.</b> Bill details only open with our family code. Wrong codes are locked out after 20 tries and we both get an alert.';
+    if (typeof bioLabel === 'function') bioLabel();
   }
   function siOk(t){ $('siOk').textContent = t; $('siOk').classList.toggle('hide', !t); }
   function feat(){   // does the server have accounts / receipts switched on?
@@ -721,6 +862,7 @@
       .then(function(j){
         var a = !!(j && j.accounts === true), e = !!(j && j.evidence === true), sv = !!(j && j.sessions === true);
         var pv = !!(j && j.prehash === true); if (pv !== PRE) { PRE = pv; store('gb_feat_pre', pv ? '1' : null); }
+        store('gb_feat_adm', j && j.admin === true ? '1' : null);
         if (sv !== SESS) { SESS = sv; store('gb_feat_sess', sv ? '1' : null); if (sv) swapCode(); }
         if (e && !proofOn) { proofOn = true; if (cur) $('proofSec').classList.remove('hide'); }
         if (a !== ACC) { ACC = a; store('gb_feat_acct', a ? '1' : null);
@@ -741,7 +883,7 @@
     if (!isTok(j.code) && !/^GB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(String(j.code || ''))) { $('codeErr').textContent = 'Something went wrong — try again.'; return; }
     var wasLocked = locked && !!load(BIO); if (wasLocked) { store(BIO, null); store('gb_bio_no', null); }
     store('gb_out', null); if (isTok(j.code)) useTok(j.code); else { code = j.code; store(KEY, code); keepCodeInUrl(); }
-    store('gb_me', j.name || ''); store('gb_user', j.username || '');
+    store('gb_me', j.name || ''); store('gb_user', j.username || ''); store('gb_admin', j.admin === true ? '1' : j.admin === false ? '0' : null);
     ['passIn','mkPass','rsPass','rsCode'].forEach(function(id){ $(id).value = ''; });
     api({ api:'bills', t:code }).then(function(r){
       if (!r.ok) { gate(r.error); return; }
@@ -805,9 +947,10 @@
   function bioAvail(){ try { return window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
       ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){ return false; }) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } }
   function bioLabel(){ bioAvail().then(function(ok){ var el = $('bioToggle'); if (!el) return; el.parentNode.classList.toggle('hide', !ok);
-      el.textContent = load(BIO) ? 'Fingerprint unlock: On' : 'Turn on fingerprint unlock'; });
+      el.textContent = load(BIO) ? 'Fingerprint / Face ID: On' : 'Turn on fingerprint / Face ID'; });
     bioAvail().then(function(ok){ ['bioSmall','bioSmall2'].forEach(function(id){ $(id).classList.toggle('ready', ok); });
-      $('bioHint').textContent = $('bioHint2').textContent = !ok ? 'Sign in with the family code from the Gordon Bills email.' : load(BIO) ? 'Tap the fingerprint to unlock.' : 'Tap the fingerprint to turn it on, or hold it down to approve it.'; }); }
+      $('bioHint').textContent = $('bioHint2').textContent = !ok ? (ACC ? 'Log in with your username and password.' : 'Sign in with the family code from the Gordon Bills email.')
+        : load(BIO) ? 'Tap to open with fingerprint or Face ID.' : ACC ? 'Log in once, then use fingerprint or Face ID every time after.' : 'Tap the fingerprint to turn it on, or hold it down to approve it.'; }); }
   function offerBio(){ if (load('gb_bio_want')) { store('gb_bio_want', null); store('gb_bio_no', null); if (!load(BIO)) { bioAsk(true); return; } }
     if (load(BIO) || load('gb_bio_no')) return;
     bioAvail().then(function(ok){ if (ok) setTimeout(function(){ $('bioSheet').classList.remove('hide'); }, 700); }); }
@@ -816,16 +959,16 @@
     return navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'Gordon Bills' }, user: { id: rnd(16), name: who, displayName: who },
       pubKeyCredParams: [{ type:'public-key', alg:-7 }, { type:'public-key', alg:-257 }], timeout: 60000, attestation: 'none',
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' } } })
-      .then(function(c){ store(BIO, b64u(c.rawId)); store('gb_bio_no', null); bioLabel(); toast('Fingerprint unlock is on ✓'); return true; })
-      .catch(function(){ toast('Fingerprint unlock was not turned on'); return false; });
+      .then(function(c){ store(BIO, b64u(c.rawId)); store('gb_bio_no', null); bioLabel(); toast('Fingerprint / Face ID is on ✓'); return true; })
+      .catch(function(){ toast('Fingerprint / Face ID was not turned on'); return false; });
   }
   /* Approval sheet: shown after sign-in, or when the fingerprint button is held down */
   var bioThen = null;
   function bioAsk(approve, then){
     bioThen = then || null;
-    $('bioSheetT').textContent = approve ? 'Approve to use your fingerprint?' : 'Open with your fingerprint or face?';
-    $('bioSheetS').textContent = approve ? 'Approve, then touch the sensor (or look at the phone). After that Gordon Bills opens with your fingerprint or face — only on this phone.'
-      : 'Next time, Gordon Bills opens with a touch or a glance instead of the family code. It works only on this phone.';
+    $('bioSheetT').textContent = approve ? 'Approve to use your fingerprint?' : 'Open with fingerprint or Face ID?';
+    $('bioSheetS').textContent = approve ? 'Approve, then touch the sensor (or look at the phone). After that Gordon Bills opens with your fingerprint or Face ID — only on this phone.'
+      : 'Every time you open Gordon Bills, a touch or a glance gets you in instead of ' + alt() + '. It works only on this phone.';
     $('bioOn').textContent = approve ? 'Approve' : 'Turn on';
     $('bioSheet').classList.remove('hide');
   }
@@ -839,11 +982,11 @@
   function showLock(auto){
     locked = true; sess(false); show('gate'); $('signIn').classList.add('hide'); $('unlock').classList.remove('hide');
     var me = load('gb_me'); $('unlockT').textContent = me ? 'Welcome back, ' + me : 'Welcome back';
-    $('bioMsg').textContent = 'Tap to unlock with fingerprint or face'; $('codeErr').textContent = '';
+    $('bioMsg').textContent = 'Tap to unlock with fingerprint or Face ID'; $('codeErr').textContent = '';
     $('useCode').textContent = ACC ? 'Use password instead' : 'Use family code instead';
     bioAvail().then(function(ok){
       if (!locked) return;
-      if (!ok) { $('bioMsg').textContent = 'Fingerprint or face isn’t available in this browser right now — use the family code.'; return; }
+      if (!ok) { $('bioMsg').textContent = 'Fingerprint and Face ID aren’t available in this browser right now — use ' + alt() + '.'; return; }
       if (auto && !document.hidden) bioUnlock(true);   // ask straight away; if the phone wants a tap first, the button is there
     });
   }
@@ -851,25 +994,82 @@
   function bioUnlock(quiet){
     var id = load(BIO); if (!id) { gate(); return; }
     if (bioBusy) return; bioBusy = true;
-    if (!quiet) $('bioMsg').textContent = 'Waiting for your fingerprint or face…';
+    if (!quiet) $('bioMsg').textContent = 'Waiting for your fingerprint or Face ID…';
     navigator.credentials.get({ publicKey: { challenge: rnd(32), timeout: 60000, userVerification: 'required',
       allowCredentials: [{ type:'public-key', id: unb64u(id), transports: ['internal'] }] } })
       .then(function(){ bioBusy = false; if (!locked) return; locked = false; sess(true); store('gb_bio_fail', null); startApp(); })
       .catch(function(e){ bioBusy = false; if (!locked) return;
         var n = (e && e.name) || '';
-        if (n === 'SecurityError' || n === 'NotSupportedError') { $('bioMsg').textContent = 'Fingerprint or face can’t be used here — use the family code.'; return; }
-        if (quiet) { $('bioMsg').textContent = 'Tap to unlock with fingerprint or face'; return; }
-        $('bioMsg').textContent = 'That didn’t work — tap to try again, or use the family code.'; });
+        if (n === 'SecurityError' || n === 'NotSupportedError') { $('bioMsg').textContent = 'Fingerprint and Face ID can’t be used here — use ' + alt() + '.'; return; }
+        if (quiet) { $('bioMsg').textContent = 'Tap to unlock with fingerprint or Face ID'; return; }
+        $('bioMsg').textContent = 'That didn’t work — tap to try again, or use ' + alt() + '.'; });
   }
   pressable($('bioGo'), function(){ bioUnlock(false); }, function(){ bioUnlock(false); });
+  /* ---------- Accounts console: only the household manager; every action is checked by the server ---------- */
+  var admData = null, admArm = '';
+  function admShow(){ return ACC && !!load('gb_user') && load('gb_feat_adm') === '1' && load('gb_admin') !== '0'; }
+  function when(ms){ if (!ms) return 'never'; var d = new Date(ms); return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); }
+  function admCall(body, btn){
+    var label = btn ? btn.textContent : ''; if (btn) busy(btn, true); $('admErr').textContent = '';
+    body.t = code;
+    return api(body).then(function(j){ if (btn) busy(btn, false, label);
+      if (!j || !j.ok) { if (j && j.expired) { $('admSheet').classList.add('hide'); requireLogin(); return null; }
+        if (j && /household manager/.test(j.error || '')) { store('gb_admin', '0'); $('acctAdm').classList.add('hide'); }
+        $('admErr').textContent = (j && j.error) || 'That didn’t work — try again.'; return null; }
+      admData = j; admRender(); return j;
+    }).catch(function(e){ if (btn) busy(btn, false, label); $('admErr').textContent = (e && e.name === 'AbortError') ? 'The server took too long to answer — try again.' : 'No connection — nothing was changed. Try again.'; return null; });
+  }
+  function admRender(){
+    var d = admData, n = d.accounts.length, fp = Number(d.familyPhones) || 0;
+    $('admSum').innerHTML = '<b>' + n + '</b> of ' + esc(d.max) + ' accounts' + (fp ? ' · ' + fp + ' phone' + (fp === 1 ? '' : 's') + ' signed in with the family code' : '');
+    $('admList').innerHTML = d.accounts.map(function(a){
+      var ph = Number(a.phones) || 0;
+      var badges = (a.admin ? '<span class="admb admb-m">Manager</span>' : '') + (a.locked ? '<span class="admb admb-r">Locked</span>' : '') + (a.invited ? '<span class="admb">Invited</span>' : '') + (a.me ? '<span class="admb">You</span>' : '');
+      var acts = (a.locked ? '<button type="button" data-a="unlock">Unlock</button>' : '') +
+        '<button type="button" data-a="reset">' + (a.invited ? 'Resend invite code' : 'Send reset code') + '</button>' +
+        (ph ? '<button type="button" data-a="logout">Log out ' + (ph === 1 ? 'phone' : ph + ' phones') + '</button>' : '') +
+        (a.me ? '' : '<button type="button" data-a="role">' + (a.admin ? 'Remove manager' : 'Make manager') + '</button>') +
+        (a.me ? '' : '<button type="button" data-a="remove" class="danger">' + (admArm === a.username ? 'Tap again to remove' : 'Remove') + '</button>');
+      return '<div class="acard" data-u="' + esc(a.username) + '"><div class="acx"><div class="acoin">' + esc((a.name || a.username || '?').charAt(0).toUpperCase()) + '</div>' +
+        '<div class="acm"><div class="acn">' + esc(a.name) + ' ' + badges + '</div><div class="acu">@' + esc(a.username) + ' · ' + esc(a.email) + '</div>' +
+        '<div class="acu">' + (a.invited ? 'Invitation sent' + (a.created ? ' ' + esc(when(a.created)) : '') : (a.last ? 'Last login ' + esc(when(a.last)) : 'Not logged in yet')) + ' · ' + (ph ? ph + ' phone' + (ph === 1 ? '' : 's') + ' signed in' : 'no phones signed in') + '</div></div></div>' +
+        '<div class="acacts">' + acts + '</div></div>';
+    }).join('');
+    $('admAddBtn').classList.toggle('hide', n >= d.max || !$('admAdd').classList.contains('hide'));
+  }
+  $('admList').onclick = function(e){
+    var btn = e.target.closest('button[data-a]'); if (!btn || !admData) return;
+    var who = btn.closest('.acard').getAttribute('data-u'), a = btn.getAttribute('data-a'), acc = admData.accounts.filter(function(x){ return x.username === who; })[0];
+    if (!acc) return;
+    if (a === 'remove' && admArm !== who) { admArm = who; admRender(); setTimeout(function(){ if (admArm === who) { admArm = ''; if (admData && !$('admSheet').classList.contains('hide')) admRender(); } }, 4000); return; }
+    admArm = '';
+    var body = { api:'adm-' + a, who:who }; if (a === 'role') body.on = !acc.admin;
+    admCall(body, btn).then(function(j){
+      if (j) toast({ unlock:'Unlocked ' + acc.name, reset:'Code emailed to ' + acc.name, logout:'Logged out ' + acc.name + '’s phones', role: acc.name + (acc.admin ? ' is no longer a manager' : ' is now a manager'), remove:'Removed ' + acc.name }[a]); });
+  };
+  function admOpen(){ $('acctSheet').classList.add('hide'); admData = null; admArm = ''; $('admList').innerHTML = ''; $('admSum').textContent = 'Loading accounts…'; $('admErr').textContent = '';
+    $('admAdd').classList.add('hide'); $('admAddBtn').classList.add('hide'); $('admSheet').classList.remove('hide'); admCall({ api:'adm-list' }); }
+  $('acctAdm').onclick = admOpen;
+  $('admClose').onclick = function(){ $('admSheet').classList.add('hide'); };
+  $('admSheet').onclick = function(e){ if (e.target === this) this.classList.add('hide'); };
+  $('admAddBtn').onclick = function(){ $('admAdd').classList.remove('hide'); this.classList.add('hide'); $('admErr').textContent = ''; $('admName').focus(); };
+  $('admAddCancel').onclick = function(){ $('admAdd').classList.add('hide'); $('admErr').textContent = ''; if (admData) admRender(); };
+  $('admAdd').onsubmit = function(e){ e.preventDefault();
+    var b = { api:'adm-add', name:$('admName').value.trim(), who:$('admUser').value.trim().toLowerCase(), email:$('admEmail').value.trim() }, er = '';
+    if (!b.name) er = 'Type their first name.';
+    else if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(b.who)) er = 'Usernames are 3–24 letters or numbers (dots, dashes and underscores are fine).';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.email)) er = 'Type their email — it’s where their invitation goes.';
+    if (er) { $('admErr').textContent = er; return; }
+    admCall(b, $('admAddGo')).then(function(j){ if (!j) return; ['admName','admUser','admEmail'].forEach(function(id){ $(id).value = ''; }); $('admAdd').classList.add('hide'); admRender(); toast('Invitation sent to ' + b.name); });
+  };
   /* ---------- Account sheet: who I am, lock now, fingerprint, log out ---------- */
   function renderAcct(){
     var me = load('gb_me') || '', on = !!load(BIO);
     $('acctAv').textContent = me ? me.charAt(0) : 'G';
     $('acctT').textContent = me || 'This phone';
-    $('acctSub').textContent = [load('gb_user') ? '@' + load('gb_user') : 'Gordon Bills on this phone'].concat(on ? ['fingerprint lock on'] : []).join(' · ');
+    $('acctSub').textContent = [load('gb_user') ? '@' + load('gb_user') : 'Gordon Bills on this phone'].concat(on ? ['fingerprint / Face ID on'] : []).join(' · ');
     $('acctSwitch').textContent = me ? 'Not ' + me + '? Switch person' : 'Choose who is using this phone';
-    $('acctLock').classList.toggle('hide', !on);
+    $('acctLock').classList.toggle('hide', !on); $('acctAdm').classList.toggle('hide', !admShow());
     $('acctBioS').textContent = on ? 'On — tap to turn off' : 'Off — tap to turn on';
     bioAvail().then(function(ok){ $('acctBio').classList.toggle('hide', !ok); });
     $('acctVer').textContent = 'Version ' + ((document.querySelector('.ver').textContent.match(/VERSION (\d+)/) || ['', ''])[1]);
@@ -900,17 +1100,17 @@
   function bioTap(){
     if (load(BIO) && code) { showLock(); bioUnlock(false); return; }
     bioAvail().then(function(ok){
-      if (!ok) { $('codeErr').textContent = 'This phone doesn’t offer fingerprint or face unlock here — use the family code.'; return; }
+      if (!ok) { $('codeErr').textContent = 'This phone doesn’t offer fingerprint or Face ID here — use ' + alt() + '.'; return; }
       if (code) { bioActivate(); return; }                     // signed in on this phone before: turn it on now
       store('gb_bio_want', '1');                               // first time on this phone: turn it on right after logging in
-      $('codeErr').textContent = 'Log in once with the family code — then approve your fingerprint and it’s on.';
+      $('codeErr').textContent = 'Log in once with ' + alt() + ' — then approve fingerprint or Face ID and it’s on.';
     });
   }
   function bioHold(){
     bioAvail().then(function(ok){
-      if (!ok) { $('codeErr').textContent = 'This phone doesn’t offer fingerprint or face unlock here — use the family code.'; return; }
+      if (!ok) { $('codeErr').textContent = 'This phone doesn’t offer fingerprint or Face ID here — use ' + alt() + '.'; return; }
       if (load(BIO) && code) { showLock(); bioUnlock(false); return; }
-      if (!code) { store('gb_bio_want', '1'); $('codeErr').textContent = 'Log in once with the family code — then approve your fingerprint and it’s on.'; return; }
+      if (!code) { store('gb_bio_want', '1'); $('codeErr').textContent = 'Log in once with ' + alt() + ' — then approve fingerprint or Face ID and it’s on.'; return; }
       bioAsk(true, bioActivate);
     });
   }
@@ -955,8 +1155,8 @@
       if (b.status === 'Partial') sub = money(b.paidAmt) + ' paid' + (b.paidBy ? ' by ' + b.paidBy : '') + ' · ' + sub;
       amt = b.amount ? money(owe(b)) : '—'; }
     var pill = st ? '<div><span class="pill" style="background:' + col(st)[0] + ';color:' + col(st)[1] + '">' + st.toUpperCase() + '</span></div>' : '';
-    return '<div class="card" data-key="' + esc(b.key) + '"><div class="tile">' + esc(t.icon) + '</div><div class="mid"><div class="nm">' + esc(t.short) +
-      ' <span style="font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:400">' + esc(label(b.mk)) + '</span></div><div class="sub ' + cls + '">' + esc(sub) + '</div>' + (thread(b).open ? '<div><span class="qtag" style="margin:5px 0 0">💬 NEEDS ANSWER</span></div>' : '') + '</div>' +
+    return '<div class="card" data-key="' + esc(b.key) + '"><div class="tile">' + glyph(b.bill) + '</div><div class="mid"><div class="nm">' + esc(t.short) +
+      ' <span style="font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:400">' + esc(label(b.mk)) + '</span></div><div class="sub ' + cls + '">' + esc(sub) + '</div>' + (thread(b).open ? '<div><span class="qtag" style="margin:5px 0 0">NEEDS ANSWER</span></div>' : '') + '</div>' +
       '<div class="rt"><div class="amt">' + amt + '</div>' + pill + '</div></div>';
   }
   function renderHome(){
@@ -964,13 +1164,14 @@
     var open = bills.filter(function(b){ return ['Unpaid','Partial','Past due'].indexOf(b.status) >= 0; });
     open.sort(function(a,b){ var x = daysTo(a.dueIso), y = daysTo(b.dueIso); if (x === null) x = 9999; if (y === null) y = 9999; return x - y; });
     var total = open.reduce(function(s,b){ return s + owe(b); }, 0);
-    $('owed').textContent = total < 0.005 ? 'All clear ✨' : money(total);
+    var mt = money(total);   // the cents are set smaller, like a private-bank statement
+    $('owed').innerHTML = total < 0.005 ? 'All clear' : '<span class="d">$</span>' + mt.slice(1).replace(/\.(\d\d)$/, '<span class="c">.$1</span>');
     $('owed').classList.toggle('clear', total < 0.005);
     var nxt = open.filter(function(b){ return b.dueIso; })[0];
-    $('next').innerHTML = nxt ? 'Next up: <b>' + esc(info(nxt.bill).icon) + ' ' + esc(info(nxt.bill).short) + ' ' + money(owe(nxt)) + '</b> · ' + esc(dueText(nxt)) :
+    $('next').innerHTML = nxt ? 'Next up: <b>' + esc(info(nxt.bill).short) + ' ' + money(owe(nxt)) + '</b> · ' + esc(dueText(nxt)) :
       (open.length ? open.length + ' bill' + (open.length > 1 ? 's' : '') + ' waiting for an amount or date' : 'Every bill is paid. Beautiful.');
     $('openCount').textContent = open.length ? open.length + ' open' : '';
-    $('openList').innerHTML = open.length ? open.map(function(b){ return cardHtml(b,'open'); }).join('') : '<div class="empty">Nothing needs attention ✨</div>';
+    $('openList').innerHTML = open.length ? open.map(function(b){ return cardHtml(b,'open'); }).join('') : '<div class="empty">Nothing needs attention</div>';
     var paid = bills.filter(function(b){ return (b.status === 'Paid' || b.status === 'Partial') && b.paidDate && b.paidDate.slice(0,7) === mk; });
     paid.sort(function(a,b){ return a.paidDate < b.paidDate ? 1 : -1; });
     var paidTotal = paid.reduce(function(s,b){ return s + (b.paidAmt || 0); }, 0);
@@ -1013,7 +1214,7 @@
     allNames().concat(['__other']).forEach(function(n){
       var d = document.createElement('div'), t = n === '__other' ? null : info(n);
       d.className = 'chip' + ((n === '__other' ? other : (!other && n === cur.bill)) ? ' on' : '');
-      d.textContent = n === '__other' ? '+ Other bill' : t.icon + '  ' + t.short;
+      d.textContent = n === '__other' ? '+ Other bill' : t.short;
       d.onclick = function(){ other = n === '__other'; if (!other) cur.bill = n; cur.key = cur.mk + '|' + cur.bill; $('otherBox').classList.toggle('hide', !other); fill(); };
       bc.appendChild(d);
     });
@@ -1030,7 +1231,7 @@
   }
   function fill(){
     var b = other ? null : find(cur.key), t = other ? {icon:'🧾', short:$('newBill').value || 'New bill'} : info(cur.bill);
-    $('payTitle').textContent = t.icon + '  ' + t.short;
+    $('payTitle').textContent = t.short;
     $('pm').textContent = t.short + ' · ' + label(cur.mk);
     $('pa').textContent = b && b.amount ? money(owe(b)) : '—';
     $('pd').textContent = b ? (b.status === 'Partial' ? money(b.paidAmt) + ' already paid · ' : '') + dueText(b) : 'New bill';
@@ -1052,7 +1253,7 @@
       d.innerHTML = '<div class="av">' + (p === 'Other' ? '+' : esc(p.charAt(0))) + '</div>' + esc(p);
       d.onclick = function(){ if (p === 'Other') { setPayer($('whoOther').value || '', true); $('whoOther').focus(); } else setPayer(p); }; pp.appendChild(d); });
     var ss = $('status'); ss.innerHTML = '';
-    D.statuses.forEach(function(s){ var d = document.createElement('div'); d.className = 'st'; d.setAttribute('data-v', s); d.innerHTML = '<i>' + esc(ICON[s] || '•') + '</i>' + esc(s);
+    D.statuses.forEach(function(s){ var d = document.createElement('div'); d.className = 'st'; d.setAttribute('data-v', s); d.innerHTML = '<i style="background:' + col(s)[1] + '"></i>' + esc(s);
       d.onclick = function(){ setStatus(s, true); }; ss.appendChild(d); });
     var mm = $('method'); mm.innerHTML = '';
     D.methods.forEach(function(m){ var d = document.createElement('div'); d.className = 'chip small'; d.setAttribute('data-v', m); d.textContent = m;
@@ -1079,7 +1280,7 @@
     if (!due) { h.textContent = 'Bill amount not set yet — add it under the details below.'; return; }
     if (paid + already + 0.005 >= due) { h.className = 'hint good'; h.textContent = 'Covers the full bill ✓'; }
     else h.textContent = money(due - paid - already) + ' will still be due (partial payment)'; }
-  $('newBill').oninput = function(){ $('payTitle').textContent = '🧾  ' + ($('newBill').value || 'New bill'); $('pm').textContent = ($('newBill').value || 'New bill') + ' · ' + label(cur.mk); };
+  $('newBill').oninput = function(){ $('payTitle').textContent = $('newBill').value || 'New bill'; $('pm').textContent = ($('newBill').value || 'New bill') + ' · ' + label(cur.mk); };
 
   $('saveBtn').onclick = function(){
     var err = $('payErr'); err.textContent = '';
@@ -1120,7 +1321,7 @@
     proofUi('', 'Add receipt or screenshot', 'Photo, screenshot or PDF — the amount is read and filled in for you'); }
   function proofLines(b){ return ((b && b.notes) || '').split(/\n/).map(function(l){ var m = l.match(/^📎\s*Receipt\s·\s(.+?)\s·\s(.+?)\s—\s(\S+)\s*$/); return m && DRIVE.test(m[3]) ? { who:m[1], when:m[2], url:m[3] } : null; }).filter(Boolean); }
   function renderProofs(b){ var el = $('proofs'), list = other ? [] : proofLines(b);
-    el.innerHTML = list.map(function(p){ return '<div>📎 Receipt from ' + esc(p.who) + ' · ' + esc(p.when) + ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">View</a></div>'; }).join(''); }
+    el.innerHTML = list.map(function(p){ return '<div>Receipt from ' + esc(p.who) + ' · ' + esc(p.when) + ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">View</a></div>'; }).join(''); }
   /* ---------- Receipt reader: works for every bill (screenshots, emails, PDFs) ---------- */
   function rcLines(text){ return String(text || '').replace(/\r/g, '').split('\n').map(function(l){ return l.trim(); }); }
   /* Pick the amount that was actually paid (not balances, fees, or future installments) */
@@ -1276,7 +1477,7 @@
     var c = $('conv');
     if (!b || other) { c.classList.add('hide'); return; }
     var th = thread(b), me = load('gb_me') || '';
-    var h = '<div class="ch"><b>💬 Questions &amp; comments</b>' + (th.items.length ? (th.open ? '<span class="open">Needs answer</span>' : '<span class="ok">Resolved</span>') : '') + '</div>';
+    var h = '<div class="ch"><b>Questions &amp; comments</b>' + (th.items.length ? (th.open ? '<span class="open">Needs answer</span>' : '<span class="ok">Resolved</span>') : '') + '</div>';
     if (!th.items.length) h += '<div class="none">Something look off on this bill? Ask here — we both get an email.</div>';
     th.items.forEach(function(it){
       if (it.res) h += '<div class="bub res">✓ Resolved by ' + esc(it.who) + ' · ' + esc(it.when) + (it.text ? '<br>' + esc(it.text) : '') + '</div>';
@@ -1284,7 +1485,7 @@
     });
     h += '<div class="acts">' + (th.items.length
       ? '<button class="solid" data-k="reply">Reply</button>' + (th.open ? '<button data-k="resolved">✓ Mark resolved</button>' : '<button data-k="question">New question</button>')
-      : '<button class="solid" data-k="question">💬 Ask a question</button>') + '</div>';
+      : '<button class="solid" data-k="question">Ask a question</button>') + '</div>';
     c.innerHTML = h; c.classList.remove('hide');
     [].forEach.call(c.querySelectorAll('[data-k]'), function(btn){ btn.onclick = function(){ openAsk(btn.getAttribute('data-k')); }; });
   }

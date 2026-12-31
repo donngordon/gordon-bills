@@ -3,8 +3,8 @@
 Run after every edit:  python3 tools/csp.py"""
 import base64, hashlib, re, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-POLICY = ("default-src 'self'; script-src 'self' {h}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-          "font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; "
+POLICY = ("default-src 'self'; script-src 'self' {h}; style-src 'self' 'unsafe-inline'; "
+          "font-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; "
           "connect-src 'self' https://script.google.com https://script.googleusercontent.com; "
           "object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests")
 for name in ("index.html", "install.html"):

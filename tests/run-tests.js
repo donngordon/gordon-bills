@@ -6,7 +6,9 @@ const http = require('http'), fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const CODE = 'GB-TEST-0001';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+// The app version comes from the service worker's cache name (gordon-bills-vNN), so the home-screen label check never goes stale
+const APP_VERSION = (fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/gordon-bills-v(\d+)/) || [])[1];
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 
 function server() {
   return new Promise(res => {
@@ -44,14 +46,30 @@ function mockApi(page, state) {
     if (req.method() === 'POST') {
       const b = JSON.parse(req.postData()); state.posts.push(b);
       // mock of the login tokens in server/Extras.gs (only when the server has accounts)
-      const newTok = () => { const tk = 'S.' + ('tok' + (++state.tokN) + 'x'.repeat(60)).slice(0, 60); state.toks.add(tk); return tk; };
+      const newTok = who => { const tk = 'S.' + ('tok' + (++state.tokN) + 'x'.repeat(60)).slice(0, 60); state.toks.add(tk); state.tokUser[tk] = who || 'family'; return tk; };
       if (b.api === 'sess-end') { state.toks.delete(b.t); state.ended.push(b.t); return reply({ ok: true }); }
       if (b.api === 'sess-code') return reply(state.accountsOn && b.t === CODE ? { ok: true, code: newTok() } : { ok: false, error: 'That family code did not work.' });
+      if (/^adm-/.test(b.api)) {   // mock of the accounts console in server/Extras.gs
+        const U = state.users, me = state.toks.has(b.t) && state.tokUser[b.t];
+        if (b.t === CODE || /^GB-/.test(String(b.t))) state.errors.push('console was sent the family code');
+        if (!me) return reply({ ok: false, expired: true, error: 'Your login has ended — please log in again.' });
+        const isAdm = k => { const ks = Object.keys(U); return !!U[k] && (ks.some(x => U[x].admin) ? !!U[k].admin : k === ks[0]); };
+        if (!isAdm(me)) return reply({ ok: false, error: 'Only the household manager can open the accounts console.' });
+        const a = U[b.who];
+        if (b.api === 'adm-add') { if (a) return reply({ ok: false, error: 'That username is taken — try another.' }); U[b.who] = { name: b.name, email: b.email, pw: '', invited: true }; state.mails.push({ to: b.email, kind: 'invite' }); }
+        if (b.api === 'adm-unlock') a.locked = false;
+        if (b.api === 'adm-reset') state.mails.push({ to: a.email, kind: 'reset' });
+        if (b.api === 'adm-role') { Object.keys(U).forEach(k => { if (isAdm(k)) U[k].admin = true; }); a.admin = !!b.on; }
+        if (b.api === 'adm-logout') Object.keys(state.tokUser).forEach(t => { if (state.tokUser[t] === b.who) state.toks.delete(t); });
+        if (b.api === 'adm-remove') { if (b.who === me) return reply({ ok: false, error: 'You can’t remove your own account here.' }); delete U[b.who]; }
+        return reply({ ok: true, max: 6, familyPhones: 0, accounts: Object.keys(U).map(k => ({ username: k, name: U[k].name, email: U[k].email, created: 0, last: 0, locked: !!U[k].locked,
+          admin: isAdm(k), invited: !!U[k].invited, phones: Object.keys(state.tokUser).filter(t => state.toks.has(t) && state.tokUser[t] === k).length, me: k === me })) });
+      }
       if (/^S\./.test(String(b.t || ''))) { if (!state.toks.has(b.t)) return reply({ ok: false, expired: true, error: 'Your login has ended — please log in again.' }); b.t = CODE; }
       if (/^acct-/.test(b.api) && b.password !== undefined) state.errors.push('plain password was sent to the server');
       if (/^acct-(create|login|reset)$/.test(b.api) && !/^[A-Za-z0-9+/=]{40,90}$/.test(String(b.pk || ''))) state.errors.push('password was not stretched on the phone');
       if (/^acct-/.test(b.api)) {   // mock of server/Accounts.gs
-        const U = state.users, sess = k => reply({ ok: true, code: newTok(), name: U[k].name, username: k });
+        const U = state.users, sess = k => reply({ ok: true, code: newTok(k), name: U[k].name, username: k, admin: Object.keys(U).some(x => U[x].admin) ? !!U[k].admin : k === Object.keys(U)[0] });
         if (b.api === 'acct-create') { if (b.t !== CODE) return reply({ ok: false, error: 'That family code did not work.' });
           if (U[b.username]) return reply({ ok: false, error: 'That username is taken — try another.' });
           U[b.username] = { name: b.name, email: b.email, pw: b.pk }; return sess(b.username); }
@@ -78,7 +96,7 @@ function mockApi(page, state) {
       return reply({ ok: true, data: state.D, result: { key } });
     }
     const t = new URL(req.url()).searchParams.get('t');
-    if (new URL(req.url()).searchParams.get('api') === 'features') { state.pings++; return reply(state.evidenceOn || state.accountsOn ? { ok: true, evidence: state.evidenceOn, accounts: state.accountsOn, sessions: state.accountsOn, prehash: state.accountsOn } : { ok: false, error: 'That family code did not work.' }); }
+    if (new URL(req.url()).searchParams.get('api') === 'features') { state.pings++; return reply(state.evidenceOn || state.accountsOn ? { ok: true, evidence: state.evidenceOn, accounts: state.accountsOn, admin: state.accountsOn, sessions: state.accountsOn, prehash: state.accountsOn } : { ok: false, error: 'That family code did not work.' }); }
     if (/^S\./.test(String(t || ''))) return reply(state.toks.has(t) ? { ok: true, data: state.D } : { ok: false, expired: true, error: 'Your login has ended — please log in again.' });
     if (t !== CODE) return reply({ ok: false, error: 'That family code did not work.' });
     return reply({ ok: true, data: state.D });
@@ -96,7 +114,7 @@ async function run() {
   async function fresh(profile, opts = {}) {
     const ctx = await browser.newContext({ ...profile, serviceWorkers: opts.sw ? 'allow' : 'block' });
     const page = await ctx.newPage();
-    const state = { D: sampleData(), posts: [], uploads: [], quota: false, errors: [], csp: [], receiptText: '', evidenceOn: opts.evidenceOn !== false, accountsOn: !!opts.accounts, users: {}, mails: [], pings: 0, toks: new Set(), tokN: 0, ended: [] };
+    const state = { D: sampleData(), posts: [], uploads: [], quota: false, errors: [], csp: [], receiptText: '', evidenceOn: opts.evidenceOn !== false, accountsOn: !!opts.accounts, users: {}, mails: [], pings: 0, toks: new Set(), tokN: 0, tokUser: {}, ended: [] };
     page.on('pageerror', e => state.errors.push(e.message));
     page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) state.csp.push(m.text()); });
     page.on('dialog', d => { state.errors.push('browser pop-up shown: ' + d.message()); d.accept(); });
@@ -122,7 +140,7 @@ async function run() {
       check((await p.textContent('#next')).includes('Gas'), 'next-up should be the late Gas bill');
       check(await p.locator('#openList .card').count() === 3, 'expected 3 open bills');
       check(await p.locator('#paidList .card').count() === 1, 'expected 1 paid bill');
-      check((await p.textContent('.ver')).includes('VERSION 23'), 'version label missing');
+      check(APP_VERSION && (await p.textContent('.ver')).includes('VERSION ' + APP_VERSION), 'version label should say VERSION ' + APP_VERSION + ' (to match sw.js)');
     });
     await test('Code stays in the address for Add to Home Screen', prof, async p => {
       check((await p.evaluate(() => location.search)).includes('k=' + CODE), 'code not kept in URL');
@@ -400,6 +418,45 @@ async function run() {
       check(await p.isVisible('#home') && (await p.textContent('#hello')) === 'Hi, Ashley', 'reset did not log in as Ashley');
       check(/^[A-Za-z0-9+/=]{40,90}$/.test(s.users.ashley.pw) && s.users.ashley.pw !== 'new river stones' && s.users.ashley.pw !== s.ashleyOldPw, 'password not changed (or not stretched)');
     }, { accounts: true, me: false });
+    await test('Sign-in with accounts: username & password, Face ID wording, no family code on screen', prof, async p => {
+      await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(500);
+      check(await p.isVisible('#userForm') && !(await p.isVisible('#codeForm')) && !(await p.isVisible('#toCode')), 'family code still offered on the sign-in screen');
+      const txt = await p.textContent('#gate');
+      check(!/family code/i.test(await p.textContent('#siOnly')) && !/family code/i.test(await p.textContent('#siFine')), 'sign-in text still mentions the family code');
+      check(/Create your account/.test(txt) && await p.isVisible('#mkBtn'), 'no way to create an account');
+      check(/Face ID/.test(await p.getAttribute('#bioSmall2', 'aria-label')), 'Face ID not mentioned');
+    }, { accounts: true });
+    await test('Accounts console: manager adds, unlocks and removes people; others never see it', prof, async (p, s) => {
+      await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(400);
+      await p.click('#mkBtn'); await p.fill('#mkName', 'Donn'); await p.fill('#mkUser', 'donn'); await p.fill('#mkEmail', 'donn@example.com');
+      await p.fill('#mkPass', 'blue kitchen at noon'); await p.fill('#mkCode', 'gbtest0001'); await p.click('#mkGo'); await p.waitForTimeout(900);
+      if (await p.isVisible('#bioSheet')) await p.click('#bioLater');
+      await p.click('#acctBtn'); check(await p.isVisible('#acctAdm'), 'manager has no Manage accounts entry');
+      await p.click('#acctAdm'); await p.waitForTimeout(500);
+      check(await p.isVisible('#admSheet') && await p.locator('#admList .acard').count() === 1, 'console did not list the account');
+      check((await p.textContent('#admList')).includes('Manager'), 'manager badge missing');
+      await p.click('#admAddBtn'); await p.fill('#admName', 'Ashley'); await p.fill('#admUser', 'Bad name!'); await p.click('#admAddGo');
+      check((await p.textContent('#admErr')).includes('Usernames'), 'bad username accepted');
+      await p.fill('#admUser', 'ashley'); await p.fill('#admEmail', 'ashley@example.com'); await p.click('#admAddGo'); await p.waitForTimeout(500);
+      check(await p.locator('#admList .acard').count() === 2 && (await p.textContent('#admList')).includes('Invited'), 'person not added');
+      check(s.mails.some(m => m.kind === 'invite' && m.to === 'ashley@example.com'), 'invitation not sent');
+      s.users.ashley.locked = true; await p.click('#admClose'); await p.click('#acctBtn'); await p.click('#acctAdm'); await p.waitForTimeout(500);
+      await p.click('.acard[data-u="ashley"] [data-a="unlock"]'); await p.waitForTimeout(400);
+      check(!s.users.ashley.locked && !(await p.textContent('.acard[data-u="ashley"]')).includes('Locked'), 'unlock did not work');
+      await p.click('.acard[data-u="ashley"] [data-a="remove"]');
+      check((await p.textContent('.acard[data-u="ashley"] [data-a="remove"]')).includes('Tap again'), 'remove did not ask to confirm');
+      await p.click('.acard[data-u="ashley"] [data-a="remove"]'); await p.waitForTimeout(400);
+      check(!s.users.ashley && await p.locator('#admList .acard').count() === 1, 'remove did not work');
+      check(!(await p.isVisible('.acard[data-u="donn"] [data-a="remove"]')), 'manager can remove themselves');
+      // someone who is not the manager never sees the console, and the server refuses it anyway
+      s.users.ashley = { name: 'Ashley', email: 'ashley@example.com', pw: s.users.donn.pw };
+      await p.click('#admClose'); await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(400);
+      await p.fill('#userIn', 'ashley'); await p.fill('#passIn', 'blue kitchen at noon'); await p.click('#acctGo'); await p.waitForTimeout(900);
+      if (await p.isVisible('#bioSheet')) await p.click('#bioLater');
+      await p.click('#acctBtn'); check(!(await p.isVisible('#acctAdm')), 'non-manager sees Manage accounts');
+      const r = await p.evaluate(() => fetch('https://script.google.com/macros/s/x/exec', { method: 'POST', body: JSON.stringify({ api: 'adm-list', t: localStorage.getItem('gb_code') }) }).then(r => r.json()));
+      check(!r.ok, 'server let a non-manager open the console');
+    }, { accounts: true });
     await test('Accounts stay hidden on a server without them (family code still works)', prof, async p => {
       await p.click('#acctBtn'); await p.click('#acctOut'); await p.waitForTimeout(500);
       check(await p.isVisible('#codeForm') && !(await p.isVisible('#userForm')) && !(await p.isVisible('#toUser')), 'account screens shown on an older server');
@@ -416,10 +473,12 @@ async function run() {
       check(!(await p.evaluate(() => document.body.classList.contains('sheetopen'))), 'blur stayed after closing');
       await p.reload(); await p.waitForTimeout(600); check(await p.isVisible('#home'), 'reload in the same session should not ask again');
     }, { fresh: true });
-    await test('Install page signs in and links to the app', prof, async p => {
+    await test('Install page: one page for every phone, signs in, never shows the family code', prof, async p => {
       await p.goto(p.url().split('?')[0] + 'install.html?k=' + CODE); await p.waitForTimeout(300);
       check((await p.getAttribute('#openBtn1', 'href')).includes('k=' + CODE), 'open link lacks code');
-      check((await p.textContent('#codeV')) === CODE, 'code not shown');
+      check(!(await p.textContent('body')).includes(CODE) && !/[?&]k=/.test(p.url()), 'family code shown on the install page');
+      check(!(await p.isVisible('text=Android')) && !(await p.isVisible('text=iPhone')), 'install page still asks iPhone or Android');
+      check(await p.isVisible('#openBtn1') && (await p.textContent('#afterP')).length > 10, 'no install guidance');
     });
   }
   // Offline: the app shell should load with no network once installed (service worker).

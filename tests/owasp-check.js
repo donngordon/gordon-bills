@@ -68,6 +68,9 @@ async function mock(page, seen) {
   rec('AUTH-1', 'Username guessing blocked: account creation rate-limited (10/hour) behind the family code', /gbRate_\('create', 10, 60\)/.test(srv));
   rec('AUTH-1', 'Email floods blocked: forgot-username / forgot-password rate-limited', (srv.match(/gbRate_\('mail', 20, 60\)/g) || []).length === 2);
   rec('AUTH-1', 'Login tokens: random, stored hashed, expire (30 days), end on log out and when the family code changes', /GB_SESS_DAYS = 30/.test(srv) && /m\[gbSha_\(tok\)\]/.test(srv) && /s\.cf !== gbSha_\(code\)/.test(srv) && /'sess-end'/.test(srv) && /api:'sess-end'/.test(html));
+  rec('AUTH-2', 'Accounts console: manager only, checked on the server from the phone\'s own login (never the family code)', /function gbAdmin_/.test(srv) && /gbIsAdmin_\(u, me\)\) return deny/.test(srv) && /if \(b && \/\^adm-\/\.test/.test(srv) && srv.indexOf('/^adm-/') < srv.indexOf('swap the phone\'s login token for the real code, server-side only\n    var code'));
+  rec('AUTH-2', 'Accounts console: a manager cannot remove themselves or the last manager', /You can’t remove your own account here/.test(srv) && /Make someone else a manager first/.test(srv));
+  rec('AUTH-1', 'Invited people set their own password (nobody else ever sees it)', /hash: '', pre: 1/.test(srv) && /Forgot password\?/.test(srv));
   const repo = require('child_process').execSync('git -C ' + JSON.stringify(ROOT) + ' grep -nIE "GB-[A-Z0-9]{4}-[A-Z0-9]{4}|(password|secret|token|api_?key)\\s*[:=]\\s*[\'\\"][^\'\\"]{6,}" -- . ":!tests" || true').toString().trim()
     .split('\n').filter(l => l && !/GB-XXXX-XXXX|GB-TEST|placeholder|\^GB-/.test(l) && !/:\d+:\s*(#|\/\/|\*)/.test(l));
   rec('STORAGE-2', 'No secrets committed to the public repo', !repo.length, repo.slice(0, 3).join(' | '));
