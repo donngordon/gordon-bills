@@ -25,6 +25,26 @@ The app already has these features. They stay hidden until the Apps Script servi
 
 Then open Gordon Bills on your phone. On the sign-in screen, tap **Create your account**. You'll need the family code once.
 
+## Version 25 update: accounts console (one paste, about 2 minutes)
+
+The app now has an **Accounts console** for the household manager: account button › **Manage accounts**. From there you can:
+
+- **Add a person**: type their first name, a username and their email. They get an invitation email, then set their own password in the app with **Forgot password?**. Nobody else ever sees it.
+- **Unlock** an account after 5 wrong passwords.
+- **Send a reset code** to someone's email.
+- **Log out** all of someone's phones (for example, if a phone is lost).
+- **Make or remove a manager**, and **remove** an account. You can't remove yourself or the last manager.
+
+To switch it on:
+
+1. Open the bill tracker Google Sheet, then **Extensions › Apps Script**, then open the `Extras` file.
+2. Replace everything in it with the new [`Extras.gs`](Extras.gs).
+3. **Deploy › Manage deployments › ✏️ Edit › Version: New version › Deploy.** The web-app address stays the same.
+
+**Who is the manager?** Until you choose, the account that was created first is the manager. To choose, pick `gbMakeAdmin` at the top of the editor, change it to `gbMakeAdmin('your-username')`, and click **Run**. After that, managers can add or remove other managers from the console.
+
+Every console action is checked on the server against the phone's own login token. The family code is never used or sent back. Someone who isn't a manager never sees **Manage accounts**, and the server refuses them even if they try.
+
 ## How it stays safe
 
 - An account can only be created with the family code. The family code is still checked by your existing `doGet`, with the same lockout and alerts.

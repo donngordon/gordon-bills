@@ -150,6 +150,24 @@
     "detail": ""
   },
   {
+    "ctl": "AUTH-2",
+    "name": "Accounts console: manager only, checked on the server from the phone's own login (never the family code)",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-2",
+    "name": "Accounts console: a manager cannot remove themselves or the last manager",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
+    "ctl": "AUTH-1",
+    "name": "Invited people set their own password (nobody else ever sees it)",
+    "res": "PASS",
+    "detail": ""
+  },
+  {
     "ctl": "STORAGE-2",
     "name": "No secrets committed to the public repo",
     "res": "PASS",
@@ -219,7 +237,7 @@
     "ctl": "STORAGE-2",
     "name": "Offline cache holds the app shell only (no bill data / API replies)",
     "res": "PASS",
-    "detail": "7 cached files"
+    "detail": "14 cached files"
   },
   {
     "ctl": "PLATFORM-2",
@@ -243,7 +261,7 @@
     "ctl": "STORAGE-2",
     "name": "Log out removes code, bills, name, user and fingerprint key",
     "res": "PASS",
-    "detail": "left: "
+    "detail": "left: gb_out"
   },
   {
     "ctl": "PLATFORM-2",

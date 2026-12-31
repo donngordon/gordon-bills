@@ -34,7 +34,7 @@ var GB_COMMON = ['12345678', '123456789', '1234567890', 'qwertyuiop', 'qwerty123
 
 /* ---------- Router: the two lines in doGet / doPost call these ---------- */
 function gbJson_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function gbFeatures_() { return { ok: true, features: ['accounts', 'evidence', 'sessions', 'prehash'], accounts: true, evidence: true, sessions: true, prehash: true }; }
+function gbFeatures_() { return { ok: true, features: ['accounts', 'evidence', 'sessions', 'prehash', 'admin'], accounts: true, evidence: true, sessions: true, prehash: true, admin: true }; }
 
 function gbGet_(e) {
   var p = (e && e.parameter) || {}, a = p.api;
@@ -62,6 +62,12 @@ function gbScrub_(out, code) {
 function gbRoute_(e) {
   var b; try { b = JSON.parse(e.postData.contents); } catch (x) { return null; }
   if (b && b.api === 'sess-end') { gbSessEnd_(String(b.t || '')); return gbJson_({ ok: true }); }
+  if (b && /^adm-/.test(String(b.api))) {                    // accounts console: checked against the phone's own login, never the family code
+    var al = LockService.getScriptLock();
+    try { al.waitLock(20000); return gbJson_(gbAdmin_(b)); }
+    catch (x) { console.error(x); return gbJson_({ ok: false, error: 'Something went wrong — please try again in a moment.' }); }
+    finally { try { al.releaseLock(); } catch (x) {} }
+  }
   if (b && gbIsSess_(String(b.t || ''))) {                  // swap the phone's login token for the real code, server-side only
     var code = gbSessCode_(b.t);
     if (!code) return gbJson_({ ok: false, expired: true, error: 'Your login has ended — please log in again.' });
@@ -114,7 +120,7 @@ function gbSessNew_(who) {
   var tok = 'S.' + (gbRandB64_(43) + gbRandB64_(43)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 64);
   var m = gbSessAll_(), now = Date.now(), keys;
   for (var k in m) if (m[k].exp < now) delete m[k];
-  m[gbSha_(tok)] = { u: who, exp: now + GB_SESS_DAYS * 86400000, cf: gbSha_(gbFamilyCode_()) };
+  m[gbSha_(tok)] = { u: who, exp: now + GB_SESS_DAYS * 86400000, cf: gbSha_(gbFamilyCode_()), at: now };
   keys = Object.keys(m).sort(function (a, b) { return m[b].exp - m[a].exp; });
   keys.slice(GB_SESS_MAX).forEach(function (k) { delete m[k]; });
   gbSessSave_(m);
@@ -178,7 +184,7 @@ function gbMail_(to, subject, html) {
 }
 function gbSession_(u, key) {   // the phone gets its own login token — never the family code
   if (!gbFamilyCode_()) return { ok: false, needCode: true, error: 'Log in once with the family code from the Gordon Bills email.' };
-  return { ok: true, code: gbSessNew_(key), name: u[key].name, username: key };
+  return { ok: true, code: gbSessNew_(key), name: u[key].name, username: key, admin: gbIsAdmin_(u, key) };
 }
 
 /* The phone stretches the password first (PBKDF2-SHA256, 600,000 rounds, OWASP 2023); the server never stores or sees the
@@ -268,6 +274,73 @@ function gbReset_(b) {
   a.reset = null; a.fails = 0; a.lockUntil = 0; gbSave_(u);
   try { gbMail_(a.email, 'Your Gordon Bills password was changed', 'The password for <b>' + key + '</b> was just changed. If this wasn’t you, reset it again right away from the app.'); } catch (x) {}
   return gbSession_(u, key);
+}
+
+/* ---------- Accounts console (household manager only) ---------- */
+/* The manager is any account marked admin. Until someone is marked, the oldest account is the manager.
+   Every request carries the phone's own login token; the family code is never used or returned here. */
+function gbIsAdmin_(u, key) {
+  if (!u[key]) return false;
+  var marked = Object.keys(u).filter(function (k) { return u[k].admin; });
+  if (marked.length) return !!u[key].admin;
+  var oldest = Object.keys(u).sort(function (a, b) { return (u[a].created || 0) - (u[b].created || 0); })[0];
+  return key === oldest;
+}
+function gbAdmin_(b) {
+  var tok = String(b.t || ''), deny = { ok: false, error: 'Only the household manager can open the accounts console.' };
+  if (!gbIsSess_(tok) || !gbSessCode_(tok)) return { ok: false, expired: true, error: 'Your login has ended — please log in again.' };
+  var s = gbSessAll_()[gbSha_(tok)], me = s && s.u, u = gbUsers_();
+  if (!me || me === 'family' || !gbIsAdmin_(u, me)) return deny;
+  var who = gbCleanUser_(b.who), a = u[who], now = Date.now();
+  var need = function () { return a ? null : { ok: false, error: 'That account no longer exists.' }; };
+  switch (b.api) {
+    case 'adm-list': break;
+    case 'adm-unlock': if (need()) return need(); a.fails = 0; a.lockUntil = 0; gbSave_(u); break;
+    case 'adm-logout': if (need()) return need(); gbEndUserSessions_(who); break;
+    case 'adm-reset':
+      if (need()) return need(); if (a.reset) a.reset.sent = 0; gbSave_(u);
+      gbForgotPass_({ who: who }); u = gbUsers_(); break;
+    case 'adm-role':
+      if (need()) return need();
+      if (!b.on && who === me && Object.keys(u).filter(function (k) { return gbIsAdmin_(u, k); }).length < 2) return { ok: false, error: 'Make someone else a manager first.' };
+      Object.keys(u).forEach(function (k) { if (gbIsAdmin_(u, k)) u[k].admin = 1; });   // keep the current manager when the first one is marked
+      if (b.on) a.admin = 1; else delete a.admin;
+      gbSave_(u); break;
+    case 'adm-remove':
+      if (need()) return need(); if (who === me) return { ok: false, error: 'You can’t remove your own account here.' };
+      if (gbIsAdmin_(u, who)) Object.keys(u).forEach(function (k) { if (k !== who && gbIsAdmin_(u, k)) u[k].admin = 1; });
+      delete u[who]; gbSave_(u); gbEndUserSessions_(who); break;
+    case 'adm-add':
+      var name = String(b.name || '').trim().slice(0, 30), email = gbCleanEmail_(b.email);
+      if (!name) return { ok: false, error: 'Type their first name.' };
+      if (!gbUserOk_(who)) return { ok: false, error: 'Usernames are 3–24 letters or numbers (dots, dashes and underscores are fine).' };
+      if (!gbEmailOk_(email)) return { ok: false, error: 'Type their email — it’s where their invitation goes.' };
+      if (a) return { ok: false, error: 'That username is taken — try another.' };
+      if (Object.keys(u).length >= GB_MAX_ACCOUNTS) return { ok: false, error: 'This household already has the most accounts allowed (' + GB_MAX_ACCOUNTS + ').' };
+      u[who] = { name: name, email: email, salt: '', iter: GB_ITER, hash: '', pre: 1, fails: 0, lockUntil: 0, created: now, invited: me };
+      gbSave_(u);
+      try { gbMail_(email, u[me].name + ' added you to Gordon Bills', 'Hi ' + name + ', ' + u[me].name + ' made you a Gordon Bills account.<br><br>Username: <b>' + who + '</b><br><br>' +
+        'To set your password: open Gordon Bills, tap <b>Forgot password?</b>, type your username, and use the 6-digit code we email you. After that, you can turn on fingerprint or Face ID.'); } catch (x) {}
+      break;
+    default: return { ok: false, error: 'Please update Gordon Bills, then try again.' };
+  }
+  return gbAdminList_(me);
+}
+function gbEndUserSessions_(who) { var m = gbSessAll_(); for (var k in m) if (m[k].u === who) delete m[k]; gbSessSave_(m); }
+function gbAdminList_(me) {
+  var u = gbUsers_(), m = gbSessAll_(), now = Date.now(), phones = {};
+  for (var k in m) if (m[k].exp > now) phones[m[k].u] = (phones[m[k].u] || 0) + 1;
+  var list = Object.keys(u).sort(function (a, b) { return (u[a].created || 0) - (u[b].created || 0); }).map(function (k) {
+    var a = u[k];
+    return { username: k, name: a.name, email: a.email, created: a.created || 0, last: a.last || 0, locked: !!(a.lockUntil && a.lockUntil > now),
+      admin: gbIsAdmin_(u, k), invited: !a.hash, phones: phones[k] || 0, me: k === me };
+  });
+  return { ok: true, accounts: list, max: GB_MAX_ACCOUNTS, familyPhones: phones.family || 0 };
+}
+/** Run once from the editor to choose the household manager, e.g. gbMakeAdmin('donn'). */
+function gbMakeAdmin(username) {
+  var u = gbUsers_(), k = gbCleanUser_(username); if (!u[k]) { console.log('No account called ' + username); return; }
+  u[k].admin = 1; gbSave_(u); console.log(k + ' is now a manager.');
 }
 
 /* ---------- Run once from the editor ---------- */
